@@ -2,7 +2,7 @@
 
 App para a contagem de fim de noite das bebidas: **estoque molhado** (geladeira) e **estoque seco** (depósito). No final ele monta o texto no formato do grupo, pronto para copiar ou mandar no WhatsApp.
 
-Endereço: https://danielsouza2382-source.github.io/estoque/
+Endereço: https://danielsouza2382-source.github.io/Estoque/
 
 ## Instalar no celular
 
