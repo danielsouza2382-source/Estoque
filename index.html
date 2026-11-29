@@ -546,7 +546,7 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 ACT.install=()=>{
   if(instEv){const ev=instEv;instEv=null;ev.prompt();ev.userChoice.then(()=>{$('#ban').innerHTML=banHtml();},()=>{});return;}
-  info(isIOS?'No iPhone: abra este endereço no Safari, toque no botão Compartilhar (o quadrado com a seta para cima) e depois em “Adicionar à Tela de Início”.':'Abra este endereço no Chrome, toque nos três pontinhos e depois em “Instalar app” ou “Adicionar à tela inicial”.');};
+  info(isIOS?'No iPhone: 1) Abra este link no próprio Safari (se abriu pelo WhatsApp ou outro app, toque em “Abrir no Safari”). 2) Toque no botão Compartilhar (quadrado com seta) ou nos três pontinhos (…) e depois em Compartilhar. 3) Role a lista para baixo e toque em “Adicionar à Tela de Início”. 4) Deixe “Abrir como App Web” ligado e toque em Adicionar.':'Abra este endereço no Chrome, toque nos três pontinhos e depois em “Instalar app” ou “Adicionar à tela inicial”.');};
 ACT.insthide=()=>{S.instHide=true;save();$('#ban').innerHTML=banHtml();};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;});
 addEventListener('appinstalled',()=>{instEv=null;S.instHide=true;save();$('#ban').innerHTML=banHtml();});
