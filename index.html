@@ -317,7 +317,7 @@ function parseMsg(txt){
   return r;}
 
 /* Linhas da contagem */
-function infoM(it){const v=mv(it.id),p=it.par;let h='padrão '+p;if(v<p)h+=' · <em>faltam '+(p-v)+'</em>';else if(v>p)h+=' · '+(v-p)+' a mais';return{c:(v!==p?' chg':'')+(v===0&&p>0?' zero':''),h};}
+function infoM(it){const v=mv(it.id),p=it.par,semSeco=v<p&&!tot(sv(it.id));let h='padrão '+p;if(semSeco)h+=' · sem estoque no seco';else if(v<p)h+=' · <em>faltam '+(p-v)+'</em>';else if(v>p)h+=' · '+(v-p)+' a mais';return{c:semSeco?'':(v!==p?' chg':'')+(v===0&&p>0?' zero':''),h};}
 function infoS(it,r){const v=sv(it.id),o=r?(r.seco[it.id]||{}):null,same=!o||((o.cx||0)===(v.cx||0)&&(o.un||0)===(v.un||0)),z=!tot(v);
   let h=same?'':'antes: '+cu(o);if(z)h+=(h?' · ':'')+'<em>zerado</em>';
   const fl=firstLot(it.id);if(fl){const d=daysTo(fl.exp);if(d<=SOON)h+=(h?' · ':'')+(d<0?'<em>lote vencido '+dmy(fl.exp)+'</em>':'<em class="am">lote vence '+dmy(fl.exp)+'</em>');}
@@ -446,7 +446,7 @@ function info(msg){const o=document.createElement('div');o.className='ov';
 const IC_REP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h12M11 7l5 5-5 5M20 4v16"/></svg>';
 const VIEWS={molhado:['Geladeira','Estoque molhado'],seco:['Estoque seco','Depósito'],enviar:['Enviar','Mensagem do grupo'],mais:['Ajustes','Histórico e itens'],repor:['Reposição','Seco → geladeira'],validades:['Validades','Lotes no estoque']};
 function sum(){const el=$('#sum');let t='';
-  if(S.tab==='molhado'){let a=0,b=0,c=0;items().forEach(it=>{const v=mv(it.id);if(v===it.par)a++;else if(v<it.par)b++;else c++;});t=a+' no padrão · '+b+' abaixo'+(c?' · '+c+' acima':'');}
+  if(S.tab==='molhado'){let a=0,b=0,c=0;let f=0;items().forEach(it=>{const v=mv(it.id);if(v===it.par)a++;else if(v<it.par){if(tot(sv(it.id)))b++;else f++;}else c++;});t=a+' no padrão · '+b+' abaixo'+(c?' · '+c+' acima':'')+(f?' · '+f+' sem estoque':'');}
   else if(S.tab==='seco'){const r=prevE();let ch=0,z=0;items().forEach(it=>{const v=sv(it.id),o=r?(r.seco[it.id]||{}):null;if(o&&((o.cx||0)!==(v.cx||0)||(o.un||0)!==(v.un||0)))ch++;if(!tot(v))z++;});t=(r?ch+' mudaram desde '+ddmm(r.date)+' · ':'')+z+' zerados';}
   else if(S.tab==='enviar')t=statText();
   else if(S.tab==='repor')t='Quanto você colocou de cada bebida';
