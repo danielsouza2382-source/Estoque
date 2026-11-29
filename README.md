@@ -16,6 +16,8 @@ Depois de instalado, ele abre em tela cheia e funciona sem internet.
 - **Geladeira:** começa com o padrão de cada bebida (geladeira cheia). Só se mexe no que estiver diferente.
 - **Estoque:** começa com os números do último fechamento, em caixas e unidades.
 - **Enviar:** texto pronto para o grupo e avisos do que acabou.
+- **Reposição rápida** (botão na Geladeira): digite quanto colocou de cada bebida. O app completa a geladeira e tira do estoque seco, abrindo caixas quando precisa (usa o campo *un/cx* em Itens e padrão).
+- **Validades** (ícone de calendário no topo): lotes com quantidade e data de vencimento, separados em vencidos, até 30 dias e depois. O número vermelho mostra quantos lotes vencem em até 30 dias.
 - **Ajustes:** colar a mensagem do último fechamento (quando outra pessoa fechou), histórico, itens e padrão da geladeira.
 
 Os dados ficam guardados em cada celular. Até as 6h da manhã, o app ainda conta como a noite anterior.
