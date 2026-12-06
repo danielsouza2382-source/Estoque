@@ -181,8 +181,9 @@ const KEY='fechamento-estoque-v1',CUT=6,SOON=30; // antes das 6h ainda conta com
 const DEF=[
  {id:'monster',label:'Monster 473ml',title:'Monster Energy 473ml',emoji:'⚡',section:'Monster & Coca 1,5l',mode:'un',per:0,pre:'Monster ',suf:'',items:[['mon-trad','Tradicional',6],['mon-tzero','Tradicional Zero',0],['mon-azero','Absolutely Zero',0],['mon-doc','The Doctor',0],['mon-mango','Mango Loco',1],['mon-rio','Rio Punch',0],['mon-peach','Ultra Peachy Keen',1],['mon-melon','Ultra Watermelon',2]]},
  {id:'pet',label:'Coca 1,5l',title:'',emoji:'🥤',section:'Monster & Coca 1,5l',mode:'un',per:0,pre:'',suf:'',items:[['pet-coca','Coca Cola 1,5l',5],['pet-zero','Coca Zero 1,5l',1]]},
- {id:'latas',label:'Latas',title:'',emoji:'🥫',section:'Latas',mode:'cxun',per:12,pre:'',suf:' (lata)',items:[['lt-coca','Coca Cola',62],['lt-zero','Coca Zero',74],['lt-guar','Guaraná Antarctica',24],['lt-gzero','Guaraná Zero',25],['lt-fuva','Fanta Uva',12],['lt-flar','Fanta Laranja',12],['lt-spr','Sprite',11],['lt-sprz','Sprite Zero',0],['lt-sch','Schweppes Citrus',12],['lt-gvita','Guaravita',38,24],['lt-agua','Água Mineral',7],['lt-gas','Água com Gás',7],['lt-dvu','Del Valle de Uva',11,6],['lt-dvp','Del Valle de Pêssego',11,6],['lt-itp','Ice Tea de Pêssego',6,6],['lt-itl','Ice Tea de Limão',6,6],['lt-hnk','Heineken',7]]},
- {id:'ks',label:'Ks',title:'',emoji:'🍾',section:'Ks',mode:'cxun',per:24,pre:'',suf:' (Ks)',items:[['ks-coca','Coca Cola',21],['ks-zero','Coca Zero',28],['ks-fuva','Fanta Uva',7],['ks-flar','Fanta Laranja',7],['ks-spr','Sprite',7]]}
+ {id:'latas',label:'Latas',title:'',emoji:'🥫',section:'Latas',mode:'cxun',per:12,pre:'',suf:' (lata)',items:[['lt-coca','Coca Cola',62],['lt-zero','Coca Zero',74],['lt-guar','Guaraná Antarctica',24],['lt-gzero','Guaraná Zero',25],['lt-fuva','Fanta Uva',12],['lt-flar','Fanta Laranja',12],['lt-spr','Sprite',11],['lt-sprz','Sprite Zero',0],['lt-sch','Schweppes Citrus',12],['lt-agua','Água Mineral',7],['lt-gas','Água com Gás',7],['lt-dvu','Del Valle de Uva',11,6],['lt-dvp','Del Valle de Pêssego',11,6]]},
+ {id:'gc',label:'Garrafas e copos',title:'',emoji:'🧃',section:'Garrafas e copos',mode:'cxun',per:6,pre:'',suf:'',items:[['lt-itp','Ice Tea de Pêssego',6,6],['lt-itl','Ice Tea de Limão',6,6],['lt-gvita','Guaravita',38,24]]},
+ {id:'ks',label:'Ks',title:'',emoji:'🍾',section:'Ks',mode:'cxun',per:24,pre:'',suf:' (Ks)',items:[['ks-coca','Coca Cola',21],['ks-zero','Coca Zero',28],['ks-fuva','Fanta Uva',7],['ks-flar','Fanta Laranja',7],['ks-spr','Sprite',7],['lt-hnk','Heineken',7]]}
 ];
 /* Estoque seco de 28/11: [caixas, unidades] */
 const SEED_SECO={'mon-trad':[0,6],'mon-mango':[0,6],'mon-peach':[0,1],'mon-melon':[0,3],'lt-coca':[12,6],'lt-zero':[13,2],'lt-guar':[4,0],'lt-gzero':[2,0],'lt-fuva':[0,10],'lt-flar':[2,3],'lt-spr':[1,8],'lt-sch':[0,11],'lt-gvita':[1,0],'lt-agua':[2,6],'lt-gas':[2,8],'lt-dvu':[5,0],'lt-dvp':[8,0],'lt-itp':[2,1],'lt-itl':[1,2],'lt-hnk':[0,6],'ks-coca':[4,9],'ks-zero':[2,16],'ks-fuva':[1,2],'ks-flar':[1,3],'ks-spr':[0,9]};
@@ -207,12 +208,18 @@ function inferDate(d,m,y){if(d<1||d>31||m<1||m>12)return null;const now=new Date
 /* Estado, guardado neste aparelho */
 let mem=true;try{localStorage.setItem('__t','1');localStorage.removeItem('__t');}catch(e){mem=false;}
 let S=null;if(mem){try{S=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){S=null;}}
-if(!S||!S.cat||!Array.isArray(S.cat.groups)||!Array.isArray(S.hist)){const cat=defCat();S={v:2,cat,hist:seedHist(cat),draft:null,tab:'molhado',lots:[]};}
-(function migrate(){if(!Array.isArray(S.lots))S.lots=[];const D=defCat();
+if(!S||!S.cat||!Array.isArray(S.cat.groups)||!Array.isArray(S.hist)){const cat=defCat();S={v:3,cat,hist:seedHist(cat),draft:null,tab:'molhado',lots:[]};}
+(function migrate(){if(!Array.isArray(S.lots))S.lots=[];
+  S.lots.forEach(l=>{if(l.cx===undefined){l.cx=l.unit==='cx'?l.qty||0:0;l.un=l.unit==='cx'?0:l.qty||0;delete l.qty;delete l.unit;}});
+  if((S.v||1)<3){const G=S.cat.groups,find=id=>{for(const g of G){const i=g.items.findIndex(x=>x.id===id);if(i>=0)return g.items.splice(i,1)[0];}return null;};
+    let gc=G.find(g=>g.id==='gc');if(!gc){const d=DEF.find(g=>g.id==='gc');gc={...d,items:[]};const li=G.findIndex(g=>g.id==='latas');G.splice(li<0?G.length:li+1,0,gc);}
+    for(const id of['lt-itp','lt-itl','lt-gvita']){const it=find(id);if(it){gc.items.push(it);}}
+    const ks=G.find(g=>g.id==='ks'),hk=find('lt-hnk');if(hk&&ks){if(hk.per===12)hk.per=24;ks.items.push(hk);}else if(hk)G[0].items.push(hk);
+    S.v=3;}const D=defCat();
   for(const g of S.cat.groups){const dg=D.groups.find(x=>x.id===g.id);if(!dg)continue;
     for(const k of['label','title','emoji','section','mode','per','pre','suf'])if(g[k]===undefined)g[k]=dg[k];
     for(const it of g.items)if(it.per===undefined){const di=dg.items.find(x=>x.id===it.id);it.per=di?di.per:dg.per;}}
-  S.v=2;})();
+  if((S.v||1)<3)S.v=3;})();
 const byDate=(a,b)=>a.date<b.date?1:a.date>b.date?-1:0;
 S.hist.sort(byDate);
 let sT=0;
@@ -254,7 +261,7 @@ const waHtml=t=>t.split('\n').map(l=>esc(l).replace(/\*([^*]+)\*/g,'<b>$1</b>').
 
 /* Validades por lote */
 const lname=l=>{const it=byId(l.item);return it?dname(it):(l.name||'Item removido');};
-const lqty=l=>l.qty+(l.unit==='cx'?(l.qty===1?' cx':' cxs'):' un');
+const lqty=l=>cu(l);
 const when=d=>d<0?'venceu há '+(-d)+(d===-1?' dia':' dias'):d===0?'vence hoje':d===1?'vence amanhã':'vence em '+d+' dias';
 const lotsSorted=()=>[...S.lots].sort((a,b)=>a.exp<b.exp?-1:a.exp>b.exp?1:lname(a).localeCompare(lname(b)));
 const firstLot=id=>lotsSorted().find(l=>l.item===id)||null;
@@ -281,7 +288,7 @@ function alertText(){const a=alerts(S.draft),b=lotBuckets(),L=['⚠️ *AVISOS* 
 /* Ler a mensagem colada do WhatsApp (formato novo e antigo) */
 const INV=/[­​-‏⁠-⁤﻿]/g;
 const nz=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(INV,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-const skey=s=>{const n=nz(s);return /lata/.test(n)?'latas':/(^| )ks( |$)/.test(n)?'ks':/monster|coca|1 5/.test(n)?'mc':'';};
+const skey=s=>{const n=nz(s);return /garrafa|copo/.test(n)?'gc':/lata/.test(n)?'latas':/(^| )ks( |$)/.test(n)?'ks':/monster|coca|1 5/.test(n)?'mc':'';};
 function qty(v){const s=nz(v);let cx=0,un=0;
   const mc=s.match(/(\d+) ?(cxs?|caixas?)( |$)/),mu=s.match(/(\d+) ?(un|uns|und|unid|unids|unidades?)( |$)/);
   if(mc)cx=+mc[1];
@@ -302,7 +309,7 @@ function parseMsg(txt){
     if(mode==='v'){if(ci<0)continue;
       const nm=line.slice(0,ci).replace(/^[\s•·\-*>]+/,'').trim(),it=byDisp(nz(nm)),parts=line.slice(ci+1).split('·'),dm=line.slice(ci+1).match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/),exp=dm?inferDate(+dm[1],+dm[2],+dm[3]):null,q=qty(parts[0]);
       if(!it||!exp||!(q.cx||q.un)){if(nm)r.unk.push(nm);continue;}
-      r.lots.push({id:newId(),item:it.id,name:nm,qty:q.cx||q.un,unit:q.cx?'cx':'un',exp});continue;}
+      r.lots.push({id:newId(),item:it.id,name:nm,cx:q.cx,un:q.un,exp});continue;}
     if(ci<0){const k=skey(line);if(k)sec=k;continue;}
     const name=line.slice(0,ci),val=line.slice(ci+1);
     if(!/\d/.test(val)){const k=skey(name);if(k)sec=k;continue;}
@@ -372,12 +379,13 @@ function applyRepos(){const ids=Object.keys(repQ).filter(id=>repQ[id]>0&&byId(id
   if(short.length)info('Não tinha estoque suficiente de: '+short.join(', ')+'. A geladeira ficou abaixo do padrão nesses itens.');}
 
 /* Validades: tela */
-let lotF={item:'',unit:'cx',qty:1,exp:''},lotOpen=null;
+let lotF={item:'',cx:0,un:0,exp:''},lotOpen=null;
+const lstp=(k,v,attr)=>`<div class="sg"><span class="u">${k}</span><div class="st"><button type="button" data-ld="-1" data-k="${k}"${attr} aria-label="Menos (${k})">−</button><input data-k="${k}"${attr==' data-lf'?' data-lfi':' data-lq'} value="${v}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Quantidade (${k})"><button type="button" data-ld="1" data-k="${k}"${attr} aria-label="Mais (${k})">+</button></div></div>`;
 const optHtml=sel=>S.cat.groups.map(g=>`<optgroup label="${esc(g.label)}">${g.items.map(it=>`<option value="${esc(it.id)}"${it.id===sel?' selected':''}>${esc(dname(it))}</option>`).join('')}</optgroup>`).join('');
 function lotRow(l){const d=daysTo(l.exp),w=esc(when(d));
-  return`<div class="it" data-lot="${esc(l.id)}"><div class="nm"><b>${esc(lname(l))}</b><small>${d<0?'<em>'+w+'</em>':d<=SOON?'<em class="am">'+w+'</em>':w} · ${dmy(l.exp)}</small></div><div class="ctl"><div class="sg"><span class="u">${l.unit==='cx'?'cx':'un'}</span><div class="st"><button type="button" data-ld="-1" aria-label="Menos">−</button><input data-lq value="${l.qty}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Quantidade do lote"><button type="button" data-ld="1" aria-label="Mais">+</button></div></div><button type="button" class="ib" data-act="lotdel" aria-label="Tirar este lote">×</button></div></div>`;}
+  return`<div class="it" data-lot="${esc(l.id)}"><div class="nm"><b>${esc(lname(l))}</b><small>${d<0?'<em>'+w+'</em>':d<=SOON?'<em class="am">'+w+'</em>':w} · ${dmy(l.exp)}</small></div><button type="button" class="ib" data-act="lotdel" aria-label="Tirar este lote">×</button><div class="ctl">${lstp('cx',l.cx||0,'')}${lstp('un',l.un||0,'')}</div></div>`;}
 function validadesHtml(){const b=lotBuckets(),open=lotOpen??!S.lots.length;let h='';
-  if(open)h+=`<section class="card"><h3>Novo lote</h3><label class="fl">Bebida<select id="lit"><option value="">Escolha a bebida</option>${optHtml(lotF.item)}</select></label><div class="frow"><div class="st"><button type="button" data-ld="-1" data-lf aria-label="Menos">−</button><input id="lq" value="${lotF.qty}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Quantidade"><button type="button" data-ld="1" data-lf aria-label="Mais">+</button></div><div class="seg" role="group" aria-label="Unidade"><button type="button" data-lu="cx" aria-pressed="${lotF.unit==='cx'}">cx</button><button type="button" data-lu="un" aria-pressed="${lotF.unit==='un'}">un</button></div></div><label class="fl">Vence em<input type="date" id="lexp" value="${esc(lotF.exp)}"></label><button type="button" class="btn pri" data-act="lotadd">Adicionar lote</button><p class="err" id="lerr" hidden></p></section>`;
+  if(open)h+=`<section class="card"><h3>Novo lote</h3><label class="fl">Bebida<select id="lit"><option value="">Escolha a bebida</option>${optHtml(lotF.item)}</select></label><div class="frow">${lstp('cx',lotF.cx,' data-lf')}${lstp('un',lotF.un,' data-lf')}</div><label class="fl">Vence em<input type="date" id="lexp" value="${esc(lotF.exp)}"></label><button type="button" class="btn pri" data-act="lotadd">Adicionar lote</button><p class="err" id="lerr" hidden></p></section>`;
   const sec=(t,c,a)=>a.length?`<h2 class="lh ${c}">${t}<small>${a.length} ${a.length===1?'lote':'lotes'}</small></h2>${a.map(lotRow).join('')}`:'';
   h+=S.lots.length?sec('Vencidos','r',b.v)+sec('Vencem em até '+SOON+' dias','a',b.s)+sec('Mais de '+SOON+' dias','',b.l)+'<div class="card" style="border:0;padding:0"><button type="button" class="btn gh sm" data-act="lotcopy">Copiar lista para o grupo</button></div>':'<p class="empty">Nenhum lote cadastrado ainda. Escolha a bebida, a quantidade e a data de vencimento.</p>';
   return h+rawCard();}
@@ -501,11 +509,11 @@ const ACT={
   resetcat(){ask('Voltar à lista original de itens e padrões? O que foi adicionado ou mudado aqui some.','Voltar',()=>{S.cat=defCat();save();render();toast('Lista original de volta');});},
   repapply:applyRepos,
   repclear(){repQ={};rFind='';render();},
-  lotadd(){const it=byId($('#lit').value),q=parseInt($('#lq').value,10)||0,exp=$('#lexp').value,err=$('#lerr');
+  lotadd(){const it=byId($('#lit').value),q=(lotF.cx||0)+(lotF.un||0),exp=$('#lexp').value,err=$('#lerr');
     const bad=!it?'Escolha a bebida.':q<1?'Coloque a quantidade.':!/^\d{4}-\d{2}-\d{2}$/.test(exp)?'Coloque a data de vencimento.':'';
     if(bad){err.textContent=bad;err.hidden=false;return;}
-    S.lots.push({id:newId(),item:it.id,name:dname(it),qty:q,unit:lotF.unit,exp,added:Date.now()});
-    lotF.qty=1;lotF.exp='';if(lotOpen===null)lotOpen=true;save();render();toast('Lote de '+dname(it)+' adicionado');},
+    S.lots.push({id:newId(),item:it.id,name:dname(it),cx:lotF.cx||0,un:lotF.un||0,exp,added:Date.now()});
+    lotF.cx=0;lotF.un=0;lotF.exp='';if(lotOpen===null)lotOpen=true;save();render();toast('Lote de '+dname(it)+' adicionado');},
   lotdel(b){const l=lotAt(b);if(!l)return;snap();S.lots=S.lots.filter(x=>x!==l);save();render();toast('Lote tirado',true);},
   lottog(){lotOpen=!(lotOpen??!S.lots.length);render();const s=$('#lit');if(lotOpen&&s)s.focus();},
   lotcopy(){copyText(lotText(),'Lista de validades copiada');}
@@ -516,15 +524,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tab],[data
   if(ds.tab)return go(ds.tab);
   if(ds.d)return step(b);
   if(ds.rd||ds.rcx){const row=b.closest('.it'),id=row.dataset.id,inp=row.querySelector('input[data-r]'),q=Math.max(0,(repQ[id]||0)+(ds.rd?+ds.rd:+ds.rcx));repQ[id]=q;inp.value=q;refreshR(row);rSum();pop(inp);return;}
-  if(ds.ld){const n=+ds.ld;if(b.hasAttribute('data-lf')){lotF.qty=Math.max(1,(lotF.qty||1)+n);$('#lq').value=lotF.qty;}else{const l=lotAt(b);if(l){l.qty=Math.max(1,l.qty+n);b.closest('.st').querySelector('input').value=l.qty;save();}}return;}
+  if(ds.ld){const n=+ds.ld,k=ds.k,inp=b.closest('.st').querySelector('input');if(b.hasAttribute('data-lf')){lotF[k]=Math.max(0,(lotF[k]||0)+n);inp.value=lotF[k];}else{const l=lotAt(b);if(l){l[k]=Math.max(0,(l[k]||0)+n);inp.value=l[k];save();const s=b.closest('[data-lot]').querySelector('b');s.textContent=lname(l);}}return;}
   if(ds.lu){lotF.unit=ds.lu;document.querySelectorAll('[data-lu]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.lu===lotF.unit));return;}
   const f=ACT[ds.act];if(f)f(b,e);});
 const V=$('#view');
 const digits=t=>{const c=t.value.replace(/\D/g,'').slice(0,4);if(c!==t.value)t.value=c;return c;};
 V.addEventListener('input',e=>{const t=e.target;
   if(t.matches('input[data-r]')){const row=t.closest('.it');repQ[row.dataset.id]=parseInt(digits(t),10)||0;refreshR(row);rSum();}
-  else if(t.matches('input[data-lq]')){const c=digits(t),l=lotAt(t);if(l&&c){l.qty=Math.max(1,parseInt(c,10));save();}}
-  else if(t.id==='lq'){lotF.qty=parseInt(digits(t),10)||1;}
+  else if(t.matches('input[data-lq]')){const c=digits(t),l=lotAt(t);if(l){l[t.dataset.k]=parseInt(c,10)||0;save();}}
+  else if(t.matches('input[data-lfi]')){lotF[t.dataset.k]=parseInt(digits(t),10)||0;}
   else if(t.id==='lexp'){lotF.exp=t.value;}
   else if(t.id==='rfind'){rFind=t.value;applyFind();}
   else if(t.matches('.st input')){const row=t.closest('.it');setVal(row.dataset.id,t.dataset.f,parseInt(digits(t),10)||0);refreshRow(row);}
@@ -537,7 +545,7 @@ V.addEventListener('change',e=>{const t=e.target;
   else if(t.matches('.en')){const it=byId(t.closest('.er').dataset.i);if(it){it.name=it.name.trim()||'Sem nome';t.value=it.name;save();}}});
 V.addEventListener('focusin',e=>{const t=e.target;if(t.matches('.st input,.ep'))setTimeout(()=>{try{t.select();}catch(_){}},0);});
 V.addEventListener('focusout',e=>{const t=e.target;if(t.value!=='')return;
-  if(t.id==='lq')t.value=lotF.qty||1;else if(t.matches('input[data-lq]')){const l=lotAt(t);t.value=l?l.qty:1;}else if(t.matches('.st input,.ep'))t.value='0';});
+  if(t.matches('.st input,.ep'))t.value='0';});
 V.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.matches('.st input')){e.preventDefault();const all=[...V.querySelectorAll('.st input')].filter(x=>!x.closest('[hidden]')),nx=all[all.indexOf(t)+1];if(nx)nx.focus();else t.blur();}});
 
 /* App instalado: funciona offline, botão de instalar */
