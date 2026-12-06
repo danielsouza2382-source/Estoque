@@ -422,7 +422,7 @@ function maisHtml(){return`${standalone()?'':'<section class="card"><h3>Instalar
 <section class="card"><h3>Histórico neste aparelho</h3>${histHtml()}</section>
 <details class="card" id="edc"${edOpen?' open':''}><summary><h3>Itens e padrão da geladeira</h3></summary><p class="note" style="margin-top:8px"><b>Padrão</b> é quanto cabe de cada bebida com a geladeira cheia. <b>un/cx</b> é quantas unidades vêm em cada caixa: a reposição rápida usa isso para abrir caixas do estoque seco.</p><button type="button" class="btn gh sm" data-act="partoday">Usar a geladeira de hoje como padrão</button><div id="edl">${edHtml()}</div><button type="button" class="btn gh sm" data-act="resetcat" style="margin-top:18px">Voltar à lista original</button></details>
 <section class="card"><h3>Começar de novo</h3><p class="note">A geladeira volta ao padrão e o estoque seco volta ao último fechamento.</p><button type="button" class="btn gh sm" data-act="newc">Recomeçar o fechamento</button></section>${rawCard()}
-<p class="foot">${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
+<p class="foot">Versão 5 (06/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
 function readMsg(){const box=$('#pres'),r=parseMsg($('#paste').value),hasC=r.nm||r.ns,hasL=r.lots&&r.lots.length;pending=null;
   if(!hasC&&!hasL){box.innerHTML='<p class="err">Não encontrei os números. Cole a mensagem inteira, a partir da linha “Estoque Molhado”, “Estoque Seco” ou “Validades”.</p>';return;}
   pending=r;const date=r.date||addD(S.draft.date,-1),parts=[];
@@ -565,7 +565,7 @@ ACT.install=()=>{
 ACT.insthide=()=>{S.instHide=true;save();$('#ban').innerHTML=banHtml();};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;});
 addEventListener('appinstalled',()=>{instEv=null;S.instHide=true;save();$('#ban').innerHTML=banHtml();});
-if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload();}});addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{});});}).catch(()=>{});});}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
 
 /* Abrir: continua o rascunho de hoje ou começa o novo */

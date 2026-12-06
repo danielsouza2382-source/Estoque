@@ -1,6 +1,6 @@
 // Guarda o app no celular para abrir mesmo sem internet.
 // Ao publicar uma versão nova, troque o número abaixo.
-const VERSAO = 'fechamento-v4';
+const VERSAO = 'fechamento-v5';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', e => {
@@ -23,7 +23,7 @@ self.addEventListener('fetch', e => {
   // A página: tenta a versão mais nova; sem internet, usa a guardada.
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: 'no-store', credentials: 'same-origin' })
         .then(res => {
           if (res.ok) { const copia = res.clone(); caches.open(VERSAO).then(c => c.put('./index.html', copia)); }
           return res;
