@@ -371,19 +371,22 @@ function step(b){const inp=b.closest('.st').querySelector('input'),row=b.closest
   inp.value=n;setVal(row.dataset.id,inp.dataset.f,n);refreshRow(row);pop(inp);}
 
 /* Reposição rápida: completa a geladeira e tira do estoque seco */
-let repQ={},rFind='';
+let repQ={},repS={},rFind='';
+function setRep(id,cx,un){const it=byId(id),per=it?perOf(it):0;cx=Math.max(0,cx|0);un=Math.max(0,un|0);repS[id]={cx,un};repQ[id]=cx*per+un;}
+const repGet=id=>repS[id]||{cx:0,un:repQ[id]||0};
 function takeUnits(v,n,per){let cx=(v&&v.cx)||0,u=(v&&v.un)||0,need=n;const a=Math.min(u,need);u-=a;need-=a;
   while(need>0&&cx>0&&per>0){cx--;u+=per;const b=Math.min(u,need);u-=b;need-=b;}
   return{v:{cx,un:u},moved:n-need};}
+const rstp=(k,v,nm,lab=true)=>`<div class="sg">${lab?`<span class="u">${k}</span>`:''}<div class="st"><button type="button" data-rd="-1" data-rk="${k}" aria-label="Menos ${esc(nm)} (${k})">−</button><input data-r data-rk="${k}" value="${v}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="next" aria-label="Repor ${esc(nm)} (${k})"><button type="button" data-rd="1" data-rk="${k}" aria-label="Mais ${esc(nm)} (${k})">+</button></div></div>`;
 function infoR(it){const q=repQ[it.id]||0,v=sv(it.id),fl=firstLot(it.id);let h;
   if(!q)h='padrão '+it.par+' · no estoque: '+cu(v);
   else{const t=takeUnits(v,q,perOf(it));h=t.moved?'estoque: '+cu(v)+' → '+cu(t.v):'no estoque: 0';if(t.moved<q)h+=' · <em>'+(t.moved?'só tem '+t.moved:'sem estoque')+'</em>';}
   if(fl){const d=daysTo(fl.exp);h+=d<=SOON?' · <em'+(d<0?'':' class="am"')+'>use primeiro: lote '+dmy(fl.exp)+' ('+when(d)+')</em>':' · lote '+dmy(fl.exp)+' primeiro';}
-  return{c:q?' chg':'',h};}
+  if(q&&repGet(it.id).cx)h='<b style="display:inline;font:inherit;font-weight:700;color:var(--ink)">'+q+' un</b> · '+h;return{c:q?' chg':'',h};}
 function reporHtml(){let h=`<input class="find" id="rfind" type="search" placeholder="Buscar bebida" value="${esc(rFind)}" autocomplete="off" aria-label="Buscar bebida">`;
   for(const g of S.cat.groups){if(!g.items.length)continue;h+=`<section class="grp"><h2>${esc(g.label)}</h2>`;
     for(const it of g.items){const inf=infoR(it),per=perOf(it);
-      h+=`<div class="it${inf.c}" data-id="${esc(it.id)}" data-k="${esc(nz(dname(it)))}"><div class="nm"><b>${esc(it.name)}</b><small>${inf.h}</small></div><div class="ctl"><div class="st"><button type="button" data-rd="-1" aria-label="Menos ${esc(it.name)}">−</button><input data-r value="${repQ[it.id]||0}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="next" aria-label="Repor ${esc(it.name)}"><button type="button" data-rd="1" aria-label="Mais ${esc(it.name)}">+</button></div>${per?`<button type="button" class="cxb" data-rcx="${per}" aria-label="Mais uma caixa de ${esc(it.name)} (${per} unidades)">+1 cx</button>`:''}</div></div>`;}
+      h+=`<div class="it${inf.c}" data-id="${esc(it.id)}" data-k="${esc(nz(dname(it)))}"><div class="nm"><b>${esc(it.name)}</b><small>${inf.h}</small></div><div class="ctl">${per?rstp('cx',repGet(it.id).cx,it.name):''}${rstp('un',repGet(it.id).un,it.name,per)}</div></div>`;}
     h+='</section>';}
   return h+'<div class="rbar"><div class="wrap"><span id="rsum"></span><button type="button" class="btn pri" data-act="repapply" id="rgo">Repor</button></div></div>';}
 function refreshR(row){const it=byId(row.dataset.id);if(!it)return;const inf=infoR(it);row.className='it'+inf.c;row.querySelector('.nm small').innerHTML=inf.h;}
@@ -396,7 +399,7 @@ function applyRepos(){const ids=Object.keys(repQ).filter(id=>repQ[id]>0&&byId(id
     d.seco[id]=t.v;d.molhado[id]=Math.max(0,it.par-q)+t.moved;moved+=t.moved;
     takeLots(id,q,'gel',0);for(const x of takeLots(id,t.moved,'seco',perOf(it)))addGel(id,x.exp,x.n);trimGel(id);
     if(t.moved<q)short.push(dname(it)+' (faltaram '+(q-t.moved)+')');}
-  d.dirty=true;repQ={};rFind='';save();go('molhado');
+  d.dirty=true;repQ={};repS={};rFind='';save();go('molhado');
   toast('Reposição feita: '+moved+' un saíram do estoque seco e dos lotes',true);
   if(short.length)info('Não tinha estoque suficiente de: '+short.join(', ')+'. A geladeira ficou abaixo do padrão nesses itens.');}
 
@@ -437,7 +440,7 @@ function maisHtml(){return`${standalone()?'':'<section class="card"><h3>Instalar
 <section class="card"><h3>Histórico neste aparelho</h3>${histHtml()}</section>
 <details class="card" id="edc"${edOpen?' open':''}><summary><h3>Itens e padrão da geladeira</h3></summary><p class="note" style="margin-top:8px"><b>Padrão</b> é quanto cabe de cada bebida com a geladeira cheia. <b>un/cx</b> é quantas unidades vêm em cada caixa: a reposição rápida usa isso para abrir caixas do estoque seco.</p><button type="button" class="btn gh sm" data-act="partoday">Usar a geladeira de hoje como padrão</button><div id="edl">${edHtml()}</div><button type="button" class="btn gh sm" data-act="resetcat" style="margin-top:18px">Voltar à lista original</button></details>
 <section class="card"><h3>Começar de novo</h3><p class="note">A geladeira volta ao padrão e o estoque seco volta ao último fechamento.</p><button type="button" class="btn gh sm" data-act="newc">Recomeçar o fechamento</button></section>${rawCard()}
-<p class="foot">Versão 6 (07/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
+<p class="foot">Versão 7 (07/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
 function readMsg(){const box=$('#pres'),r=parseMsg($('#paste').value),hasC=r.nm||r.ns,hasL=r.lots&&r.lots.length;pending=null;
   if(!hasC&&!hasL){box.innerHTML='<p class="err">Não encontrei os números. Cole a mensagem inteira, a partir da linha “Estoque Molhado”, “Estoque Seco” ou “Validades”.</p>';return;}
   pending=r;const date=r.date||addD(S.draft.date,-1),parts=[];
@@ -534,7 +537,7 @@ function calcKey(k){const r=cEval(calc.expr),it=byId(calc.item);
   else if(k==='=')calc.expr=Number.isFinite(r)?String(r).replace('.',','):'';
   else if(k==='cx'){const per=it?perOf(it):0;if(per)calc.expr+=(/\d$/.test(calc.expr)?'×':'')+per;}
   else if(k==='falta'){if(it){const f=it.par-(Number.isFinite(r)?r:0);calc.expr=String(Math.max(0,f));toast(f>0?'Faltam '+f+' para o padrão':'Já está no padrão');}}
-  else if(k==='use'){if(it&&r>0&&Number.isInteger(r)){repQ[it.id]=r;const o=$('#calcov');if(o)o.remove();go('repor');toast(r+' un de '+dname(it)+' na reposição');}return;}
+  else if(k==='use'){if(it&&r>0&&Number.isInteger(r)){{const per=perOf(it);if(per)setRep(it.id,Math.floor(r/per),r%per);else setRep(it.id,0,r);}const o=$('#calcov');if(o)o.remove();go('repor');toast(r+' un de '+dname(it)+' na reposição');}return;}
   else if('+-×÷'.includes(k)){if(!calc.expr&&k!=='-')return;calc.expr=calc.expr.replace(/[+\-×÷]$/,'')+k;}
   else calc.expr+=k;
   calcDraw();}
@@ -560,7 +563,7 @@ const ACT={
   partoday(){ask('Usar os números da geladeira de hoje como novo padrão?','Usar',()=>{items().forEach(it=>{it.par=mv(it.id);});save();edRender();toast('Padrão atualizado');});},
   resetcat(){ask('Voltar à lista original de itens e padrões? O que foi adicionado ou mudado aqui some.','Voltar',()=>{S.cat=defCat();save();render();toast('Lista original de volta');});},
   repapply:applyRepos,
-  repclear(){repQ={};rFind='';render();},
+  repclear(){repQ={};repS={};rFind='';render();},
   lotadd(){const it=byId($('#lit').value),q=(lotF.cx||0)+(lotF.un||0),exp=$('#lexp').value,err=$('#lerr');
     const bad=!it?'Escolha a bebida.':q<1?'Coloque a quantidade.':!/^\d{4}-\d{2}-\d{2}$/.test(exp)?'Coloque a data de vencimento.':'';
     if(bad){err.textContent=bad;err.hidden=false;return;}
@@ -575,14 +578,14 @@ document.addEventListener('click',e=>{const ck=e.target.closest('[data-ck]');if(
   const ds=b.dataset;
   if(ds.tab)return go(ds.tab);
   if(ds.d)return step(b);
-  if(ds.rd||ds.rcx){const row=b.closest('.it'),id=row.dataset.id,inp=row.querySelector('input[data-r]'),q=Math.max(0,(repQ[id]||0)+(ds.rd?+ds.rd:+ds.rcx));repQ[id]=q;inp.value=q;refreshR(row);rSum();pop(inp);return;}
+  if(ds.rd){const row=b.closest('.it'),id=row.dataset.id,k=ds.rk,c=repGet(id),inp=b.closest('.st').querySelector('input');c[k]=Math.max(0,(c[k]||0)+(+ds.rd));setRep(id,c.cx,c.un);inp.value=repGet(id)[k];refreshR(row);rSum();pop(inp);return;}
   if(ds.ld){const n=+ds.ld,k=ds.k,inp=b.closest('.st').querySelector('input');if(b.hasAttribute('data-lf')){lotF[k]=Math.max(0,(lotF[k]||0)+n);inp.value=lotF[k];}else{const l=lotAt(b);if(l){l[k]=Math.max(0,(l[k]||0)+n);inp.value=l[k];save();const s=b.closest('[data-lot]').querySelector('b');s.textContent=lname(l);}}return;}
   if(ds.lu){lotF.loc=ds.lu;document.querySelectorAll('[data-lu]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.lu===lotF.loc));return;}
   const f=ACT[ds.act];if(f)f(b,e);});
 const V=$('#view');
 const digits=t=>{const c=t.value.replace(/\D/g,'').slice(0,4);if(c!==t.value)t.value=c;return c;};
 V.addEventListener('input',e=>{const t=e.target;
-  if(t.matches('input[data-r]')){const row=t.closest('.it');repQ[row.dataset.id]=parseInt(digits(t),10)||0;refreshR(row);rSum();}
+  if(t.matches('input[data-r]')){const row=t.closest('.it'),id=row.dataset.id,c={...repGet(id)};c[t.dataset.rk]=parseInt(digits(t),10)||0;setRep(id,c.cx,c.un);refreshR(row);rSum();}
   else if(t.matches('input[data-lq]')){const c=digits(t),l=lotAt(t);if(l){l[t.dataset.k]=parseInt(c,10)||0;save();}}
   else if(t.matches('input[data-lfi]')){lotF[t.dataset.k]=parseInt(digits(t),10)||0;}
   else if(t.id==='lexp'){lotF.exp=t.value;}
