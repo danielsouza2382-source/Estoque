@@ -94,6 +94,10 @@ h1{margin:0;font:700 38px/1.05 "Barlow Condensed",sans-serif}
 .st button{width:44px;height:44px;border:0;background:var(--soft);font-size:24px;line-height:1}
 .st button:active{background:var(--line)}
 .st input{width:44px;height:44px;padding:0;border:0;border-radius:0;background:transparent;text-align:center;font:600 21px Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.it.nost .nm b{color:var(--red)}
+.it.nost .st{position:relative;opacity:.45;background:repeating-linear-gradient(135deg,var(--soft) 0 6px,var(--bg) 6px 12px)}
+.it.nost .st::after{content:"";position:absolute;left:6px;right:6px;top:50%;border-top:2px solid var(--red);transform:rotate(-8deg)}
+.it.nost .st button,.it.nost .st input{cursor:not-allowed;background:transparent}
 .cxb{flex:none;min-width:56px;height:44px;padding:0 8px;border:1.5px solid var(--line);border-radius:12px;background:var(--soft);font-weight:700;font-size:15px}
 .find{display:block;width:calc(100% - 2*max(4vw,16px));height:46px;margin:12px max(4vw,16px) 10px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
 .rbar{position:fixed;left:0;right:0;bottom:calc(63px + env(safe-area-inset-bottom));z-index:5;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}
@@ -377,8 +381,10 @@ const repGet=id=>repS[id]||{cx:0,un:repQ[id]||0};
 function takeUnits(v,n,per){let cx=(v&&v.cx)||0,u=(v&&v.un)||0,need=n;const a=Math.min(u,need);u-=a;need-=a;
   while(need>0&&cx>0&&per>0){cx--;u+=per;const b=Math.min(u,need);u-=b;need-=b;}
   return{v:{cx,un:u},moved:n-need};}
-const rstp=(k,v,nm,lab=true)=>`<div class="sg">${lab?`<span class="u">${k}</span>`:''}<div class="st"><button type="button" data-rd="-1" data-rk="${k}" aria-label="Menos ${esc(nm)} (${k})">−</button><input data-r data-rk="${k}" value="${v}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="next" aria-label="Repor ${esc(nm)} (${k})"><button type="button" data-rd="1" data-rk="${k}" aria-label="Mais ${esc(nm)} (${k})">+</button></div></div>`;
+const rstp=(k,v,nm,lab=true,off=false)=>`<div class="sg">${lab?`<span class="u">${k}</span>`:''}<div class="st"><button type="button"${off?' disabled':''} data-rd="-1" data-rk="${k}" aria-label="Menos ${esc(nm)} (${k})">−</button><input data-r data-rk="${k}"${off?' disabled':''} value="${v}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="next" aria-label="Repor ${esc(nm)} (${k})"><button type="button"${off?' disabled':''} data-rd="1" data-rk="${k}" aria-label="Mais ${esc(nm)} (${k})">+</button></div></div>`;
+const semEst=it=>{const v=sv(it.id),per=perOf(it);return!((v.un||0)+(per>0?(v.cx||0)*per:0));};
 function infoR(it){const q=repQ[it.id]||0,v=sv(it.id),fl=firstLot(it.id);let h;
+  if(!q&&semEst(it))return{c:' nost',h:'padrão '+it.par+' · <em>sem estoque no seco</em>'};
   if(!q)h='padrão '+it.par+' · no estoque: '+cu(v);
   else{const t=takeUnits(v,q,perOf(it));h=t.moved?'estoque: '+cu(v)+' → '+cu(t.v):'no estoque: 0';if(t.moved<q)h+=' · <em>'+(t.moved?'só tem '+t.moved:'sem estoque')+'</em>';}
   if(fl){const d=daysTo(fl.exp);h+=d<=SOON?' · <em'+(d<0?'':' class="am"')+'>use primeiro: lote '+dmy(fl.exp)+' ('+when(d)+')</em>':' · lote '+dmy(fl.exp)+' primeiro';}
@@ -386,7 +392,7 @@ function infoR(it){const q=repQ[it.id]||0,v=sv(it.id),fl=firstLot(it.id);let h;
 function reporHtml(){let h=`<input class="find" id="rfind" type="search" placeholder="Buscar bebida" value="${esc(rFind)}" autocomplete="off" aria-label="Buscar bebida">`;
   for(const g of S.cat.groups){if(!g.items.length)continue;h+=`<section class="grp"><h2>${esc(g.label)}</h2>`;
     for(const it of g.items){const inf=infoR(it),per=perOf(it);
-      h+=`<div class="it${inf.c}" data-id="${esc(it.id)}" data-k="${esc(nz(dname(it)))}"><div class="nm"><b>${esc(it.name)}</b><small>${inf.h}</small></div><div class="ctl">${per?rstp('cx',repGet(it.id).cx,it.name):''}${rstp('un',repGet(it.id).un,it.name,per)}</div></div>`;}
+      h+=`<div class="it${inf.c}" data-id="${esc(it.id)}" data-k="${esc(nz(dname(it)))}"><div class="nm"><b>${esc(it.name)}</b><small>${inf.h}</small></div><div class="ctl">${per?rstp('cx',repGet(it.id).cx,it.name,true,inf.c===' nost'):''}${rstp('un',repGet(it.id).un,it.name,per,inf.c===' nost')}</div></div>`;}
     h+='</section>';}
   return h+'<div class="rbar"><div class="wrap"><span id="rsum"></span><button type="button" class="btn pri" data-act="repapply" id="rgo">Repor</button></div></div>';}
 function refreshR(row){const it=byId(row.dataset.id);if(!it)return;const inf=infoR(it);row.className='it'+inf.c;row.querySelector('.nm small').innerHTML=inf.h;}
@@ -440,7 +446,7 @@ function maisHtml(){return`${standalone()?'':'<section class="card"><h3>Instalar
 <section class="card"><h3>Histórico neste aparelho</h3>${histHtml()}</section>
 <details class="card" id="edc"${edOpen?' open':''}><summary><h3>Itens e padrão da geladeira</h3></summary><p class="note" style="margin-top:8px"><b>Padrão</b> é quanto cabe de cada bebida com a geladeira cheia. <b>un/cx</b> é quantas unidades vêm em cada caixa: a reposição rápida usa isso para abrir caixas do estoque seco.</p><button type="button" class="btn gh sm" data-act="partoday">Usar a geladeira de hoje como padrão</button><div id="edl">${edHtml()}</div><button type="button" class="btn gh sm" data-act="resetcat" style="margin-top:18px">Voltar à lista original</button></details>
 <section class="card"><h3>Começar de novo</h3><p class="note">A geladeira volta ao padrão e o estoque seco volta ao último fechamento.</p><button type="button" class="btn gh sm" data-act="newc">Recomeçar o fechamento</button></section>${rawCard()}
-<p class="foot">Versão 7 (07/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
+<p class="foot">Versão 8 (07/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
 function readMsg(){const box=$('#pres'),r=parseMsg($('#paste').value),hasC=r.nm||r.ns,hasL=r.lots&&r.lots.length;pending=null;
   if(!hasC&&!hasL){box.innerHTML='<p class="err">Não encontrei os números. Cole a mensagem inteira, a partir da linha “Estoque Molhado”, “Estoque Seco” ou “Validades”.</p>';return;}
   pending=r;const date=r.date||addD(S.draft.date,-1),parts=[];
