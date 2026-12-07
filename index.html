@@ -198,7 +198,7 @@ const KEY='fechamento-estoque-v1',CUT=6,SOON=30; // antes das 6h ainda conta com
 
 /* Lista, padrão da geladeira (contagem de 28/11) e unidades por caixa */
 const DEF=[
- {id:'monster',label:'Monster 473ml',title:'Monster Energy 473ml',emoji:'⚡',section:'Monster & Coca 1,5l',mode:'un',per:0,pre:'Monster ',suf:'',items:[['mon-trad','Tradicional',6],['mon-tzero','Tradicional Zero',0],['mon-azero','Absolutely Zero',0],['mon-doc','The Doctor',0],['mon-mango','Mango Loco',1],['mon-rio','Rio Punch',0],['mon-peach','Ultra Peachy Keen',1],['mon-melon','Ultra Watermelon',2]]},
+ {id:'monster',nopar:true,label:'Monster 473ml',title:'Monster Energy 473ml',emoji:'⚡',section:'Monster & Coca 1,5l',mode:'un',per:0,pre:'Monster ',suf:'',items:[['mon-trad','Tradicional',6],['mon-tzero','Tradicional Zero',0],['mon-azero','Absolutely Zero',0],['mon-doc','The Doctor',0],['mon-mango','Mango Loco',1],['mon-rio','Rio Punch',0],['mon-peach','Ultra Peachy Keen',1],['mon-melon','Ultra Watermelon',2]]},
  {id:'pet',label:'Coca 1,5l',title:'',emoji:'🥤',section:'Monster & Coca 1,5l',mode:'un',per:0,pre:'',suf:'',items:[['pet-coca','Coca Cola 1,5l',5],['pet-zero','Coca Zero 1,5l',1]]},
  {id:'latas',label:'Latas',title:'',emoji:'🥫',section:'Latas',mode:'cxun',per:12,pre:'',suf:' (lata)',items:[['lt-coca','Coca Cola',62],['lt-zero','Coca Zero',74],['lt-guar','Guaraná Antarctica',24],['lt-gzero','Guaraná Zero',25],['lt-fuva','Fanta Uva',12],['lt-flar','Fanta Laranja',12],['lt-spr','Sprite',11],['lt-sprz','Sprite Zero',0],['lt-sch','Schweppes Citrus',12],['lt-agua','Água Mineral',7],['lt-gas','Água com Gás',7],['lt-dvu','Del Valle de Uva',11,6],['lt-dvp','Del Valle de Pêssego',11,6]]},
  {id:'gc',label:'Garrafas e copos',title:'',emoji:'🧃',section:'Garrafas e copos',mode:'cxun',per:6,pre:'',suf:'',items:[['lt-itp','Ice Tea de Pêssego',6,6],['lt-itl','Ice Tea de Limão',6,6],['lt-gvita','Guaravita',38,24]]},
@@ -238,7 +238,7 @@ if(!S||!S.cat||!Array.isArray(S.cat.groups)||!Array.isArray(S.hist)){const cat=d
   for(const g of S.cat.groups){const dg=D.groups.find(x=>x.id===g.id);if(!dg)continue;
     for(const k of['label','title','emoji','section','mode','per','pre','suf'])if(g[k]===undefined)g[k]=dg[k];
     for(const it of g.items)if(it.per===undefined){const di=dg.items.find(x=>x.id===it.id);it.per=di?di.per:dg.per;}}
-  if((S.v||1)<3)S.v=3;})();
+  if((S.v||1)<4){const mg=S.cat.groups.find(g=>g.id==='monster');if(mg)mg.nopar=true;S.v=4;}})();
 const byDate=(a,b)=>a.date<b.date?1:a.date>b.date?-1:0;
 S.hist.sort(byDate);
 let sT=0;
@@ -247,6 +247,8 @@ function save(){clearTimeout(sT);sT=setTimeout(flush,200);}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(sT);flush();}});
 
 const items=()=>S.cat.groups.flatMap(g=>g.items);
+const noPar=it=>{const g=S.cat.groups.find(x=>x.items.includes(it));return!!(g&&g.nopar);};
+const parItems=()=>S.cat.groups.filter(g=>!g.nopar).flatMap(g=>g.items);
 const byId=id=>items().find(i=>i.id===id)||null;
 const grpOf=id=>S.cat.groups.find(g=>g.items.some(i=>i.id===id));
 const dname=it=>{const g=grpOf(it.id);return g?g.pre+it.name+g.suf:it.name;};
@@ -258,7 +260,7 @@ const tot=v=>v?(v.cx||0)+(v.un||0):0;
 function fresh(date,ignoreSame){
   const same=!ignoreSame&&S.hist.find(h=>h.date===date);
   if(same)return{date,molhado:{...same.molhado},seco:clone(same.seco),vazias:same.vazias||0,saved:true,dirty:false};
-  const p=S.hist.find(h=>h.date<date),m={};items().forEach(it=>{m[it.id]=it.par;});
+  const p=S.hist.find(h=>h.date<date),m={};items().forEach(it=>{m[it.id]=noPar(it)?(p&&p.molhado?p.molhado[it.id]||0:0):it.par;});
   return{date,molhado:m,seco:p?clone(p.seco):{},vazias:p?p.vazias||0:0,saved:false,dirty:false};
 }
 function upsert(e){S.hist=S.hist.filter(h=>h.date!==e.date);S.hist.push(e);S.hist.sort(byDate);if(S.hist.length>120)S.hist.length=120;}
@@ -302,7 +304,7 @@ function lotText(){const b=lotBuckets(),L=['📅 *VALIDADES* · '+nice(todayISO(
 function alerts(e){const a={out:[],so:[],comp:[]};
   for(const g of S.cat.groups)for(const it of g.items){const m=e.molhado[it.id]||0,s=tot(e.seco[it.id]),nm=g.pre+it.name+g.suf;
     if(!m&&!s)a.out.push(nm);else if(!s)a.so.push(nm);
-    if(it.par>m&&s>0)a.comp.push(nm+' ('+m+' de '+it.par+')');}
+    if(!g.nopar&&it.par>m&&s>0)a.comp.push(nm+' ('+m+' de '+it.par+')');}
   return a;}
 function alertText(){const a=alerts(S.draft),b=lotBuckets(),L=['⚠️ *AVISOS* · '+nice(S.draft.date)];
   const sec=(t,arr)=>{if(arr.length)L.push('',t,...arr.map(x=>'• '+x));};
@@ -349,7 +351,8 @@ function parseMsg(txt){
   return r;}
 
 /* Linhas da contagem */
-function infoM(it){const v=mv(it.id),p=it.par,semSeco=v<p&&!tot(sv(it.id));let h='padrão '+p;if(semSeco)h+=' · sem estoque no seco';else if(v<p)h+=' · <em>faltam '+(p-v)+'</em>';else if(v>p)h+=' · '+(v-p)+' a mais';const gl=firstGel(it.id);if(gl){const d=daysTo(gl.exp);if(d<=SOON)h+=' · '+(d<0?'<em>vencido na geladeira ('+dmy(gl.exp)+')</em>':'<em class="am">na geladeira vence '+dmy(gl.exp)+'</em>');}return{c:semSeco?'':(v!==p?' chg':'')+(v===0&&p>0?' zero':''),h};}
+function infoM(it){if(noPar(it)){const v=mv(it.id);return{c:v?'':' zero',h:v?'':'<em>sem na geladeira</em>'};}
+const v=mv(it.id),p=it.par,semSeco=v<p&&!tot(sv(it.id));let h='padrão '+p;if(semSeco)h+=' · sem estoque no seco';else if(v<p)h+=' · <em>faltam '+(p-v)+'</em>';else if(v>p)h+=' · '+(v-p)+' a mais';const gl=firstGel(it.id);if(gl){const d=daysTo(gl.exp);if(d<=SOON)h+=' · '+(d<0?'<em>vencido na geladeira ('+dmy(gl.exp)+')</em>':'<em class="am">na geladeira vence '+dmy(gl.exp)+'</em>');}return{c:semSeco?'':(v!==p?' chg':'')+(v===0&&p>0?' zero':''),h};}
 function infoS(it,r){const v=sv(it.id),o=r?(r.seco[it.id]||{}):null,same=!o||((o.cx||0)===(v.cx||0)&&(o.un||0)===(v.un||0)),z=!tot(v);
   let h=same?'':'antes: '+cu(o);if(z)h+=(h?' · ':'')+'<em>zerado</em>';
   const fl=firstLot(it.id);if(fl){const d=daysTo(fl.exp);if(d<=SOON)h+=(h?' · ':'')+(d<0?'<em>lote vencido '+dmy(fl.exp)+'</em>':'<em class="am">lote vence '+dmy(fl.exp)+'</em>');}
@@ -384,8 +387,8 @@ function takeUnits(v,n,per){let cx=(v&&v.cx)||0,u=(v&&v.un)||0,need=n;const a=Ma
 const rstp=(k,v,nm,lab=true,off=false)=>`<div class="sg">${lab?`<span class="u">${k}</span>`:''}<div class="st"><button type="button"${off?' disabled':''} data-rd="-1" data-rk="${k}" aria-label="Menos ${esc(nm)} (${k})">−</button><input data-r data-rk="${k}"${off?' disabled':''} value="${v}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="next" aria-label="Repor ${esc(nm)} (${k})"><button type="button"${off?' disabled':''} data-rd="1" data-rk="${k}" aria-label="Mais ${esc(nm)} (${k})">+</button></div></div>`;
 const semEst=it=>{const v=sv(it.id),per=perOf(it);return!((v.un||0)+(per>0?(v.cx||0)*per:0));};
 function infoR(it){const q=repQ[it.id]||0,v=sv(it.id),fl=firstLot(it.id);let h;
-  if(!q&&semEst(it))return{c:' nost',h:'padrão '+it.par+' · <em>sem estoque no seco</em>'};
-  if(!q)h='padrão '+it.par+' · no estoque: '+cu(v);
+  if(!q&&semEst(it))return{c:' nost',h:(noPar(it)?'':'padrão '+it.par+' · ')+'<em>sem estoque no seco</em>'};
+  if(!q)h=(noPar(it)?'':'padrão '+it.par+' · ')+'no estoque: '+cu(v);
   else{const t=takeUnits(v,q,perOf(it));h=t.moved?'estoque: '+cu(v)+' → '+cu(t.v):'no estoque: 0';if(t.moved<q)h+=' · <em>'+(t.moved?'só tem '+t.moved:'sem estoque')+'</em>';}
   if(fl){const d=daysTo(fl.exp);h+=d<=SOON?' · <em'+(d<0?'':' class="am"')+'>use primeiro: lote '+dmy(fl.exp)+' ('+when(d)+')</em>':' · lote '+dmy(fl.exp)+' primeiro';}
   if(q&&repGet(it.id).cx)h='<b style="display:inline;font:inherit;font-weight:700;color:var(--ink)">'+q+' un</b> · '+h;return{c:q?' chg':'',h};}
@@ -402,7 +405,7 @@ function applyFind(){const q=nz(rFind);document.querySelectorAll('#view .grp').f
 function applyRepos(){const ids=Object.keys(repQ).filter(id=>repQ[id]>0&&byId(id));if(!ids.length)return;
   snap();const d=S.draft;let moved=0;const short=[];
   for(const id of ids){const it=byId(id),q=repQ[id],t=takeUnits(sv(id),q,perOf(it));
-    d.seco[id]=t.v;d.molhado[id]=Math.max(0,it.par-q)+t.moved;moved+=t.moved;
+    d.seco[id]=t.v;d.molhado[id]=noPar(it)?mv(id)+t.moved:Math.max(0,it.par-q)+t.moved;moved+=t.moved;
     takeLots(id,q,'gel',0);for(const x of takeLots(id,t.moved,'seco',perOf(it)))addGel(id,x.exp,x.n);trimGel(id);
     if(t.moved<q)short.push(dname(it)+' (faltaram '+(q-t.moved)+')');}
   d.dirty=true;repQ={};repS={};rFind='';save();go('molhado');
@@ -440,13 +443,13 @@ async function copyText(t,msg){
 let edOpen=false,pending=null;
 function histHtml(){if(!S.hist.length)return'<p class="note" style="margin:0">Nenhum fechamento salvo ainda.</p>';
   return S.hist.slice(0,40).map(h=>`<div class="hr" data-date="${esc(h.date)}"><div><b>${esc(nice(h.date))}</b><small>${h.src==='msg'||!h.savedAt?'lido de mensagem':'salvo às '+hhmm(h.savedAt)}</small></div><button type="button" class="btn gh sm" data-act="hcopy">Copiar</button><button type="button" class="btn gh sm" data-act="hdel" aria-label="Apagar ${esc(nice(h.date))}">Apagar</button></div>`).join('');}
-function edHtml(){return S.cat.groups.map(g=>{const cx=g.mode==='cxun';return`<div class="eg"><h4>${esc(g.label)}</h4><div class="eh"><span style="flex:1">Item</span><span class="ehc">Padrão</span>${cx?'<span class="ehc">un/cx</span>':''}<span style="width:44px"></span></div>${g.items.map(it=>`<div class="er" data-i="${esc(it.id)}"><input class="en" value="${esc(it.name)}" maxlength="40" aria-label="Nome"><input class="ep" value="${it.par}" inputmode="numeric" pattern="[0-9]*" aria-label="Padrão de ${esc(it.name)}">${cx?`<input class="ep epc" value="${it.per||0}" inputmode="numeric" pattern="[0-9]*" aria-label="Unidades por caixa de ${esc(it.name)}">`:''}<button type="button" class="ib" data-act="del" aria-label="Tirar ${esc(it.name)}">×</button></div>`).join('')}<button type="button" class="btn gh sm" data-act="add" data-g="${esc(g.id)}">+ Adicionar em ${esc(g.label)}</button></div>`;}).join('');}
+function edHtml(){return S.cat.groups.map(g=>{const cx=g.mode==='cxun';return`<div class="eg"><h4>${esc(g.label)}</h4><div class="eh"><span style="flex:1">Item</span>${g.nopar?'':'<span class="ehc">Padrão</span>'}${cx?'<span class="ehc">un/cx</span>':''}<span style="width:44px"></span></div>${g.items.map(it=>`<div class="er" data-i="${esc(it.id)}"><input class="en" value="${esc(it.name)}" maxlength="40" aria-label="Nome">${g.nopar?'':`<input class="ep" value="${it.par}" inputmode="numeric" pattern="[0-9]*" aria-label="Padrão de ${esc(it.name)}">`}${cx?`<input class="ep epc" value="${it.per||0}" inputmode="numeric" pattern="[0-9]*" aria-label="Unidades por caixa de ${esc(it.name)}">`:''}<button type="button" class="ib" data-act="del" aria-label="Tirar ${esc(it.name)}">×</button></div>`).join('')}<button type="button" class="btn gh sm" data-act="add" data-g="${esc(g.id)}">+ Adicionar em ${esc(g.label)}</button></div>`;}).join('');}
 const edRender=()=>{const el=$('#edl');if(el)el.innerHTML=edHtml();};
 function maisHtml(){return`${standalone()?'':'<section class="card"><h3>Instalar no celular</h3><p class="note">Com o app na tela inicial, ele abre em tela cheia e funciona mesmo sem sinal no depósito.</p><button type="button" class="btn pri" data-act="install">Instalar</button></section>'}<section class="card"><h3>Pegar o último fechamento do grupo</h3><p class="note">Se outra pessoa fechou da última vez, cole aqui a mensagem dela do WhatsApp. O app lê os números e o estoque seco de hoje começa a partir deles. Também lê a lista de validades.</p><textarea id="paste" placeholder="Cole aqui a mensagem do fechamento"></textarea><button type="button" class="btn pri" data-act="read">Ler mensagem</button><div id="pres"></div></section>
 <section class="card"><h3>Histórico neste aparelho</h3>${histHtml()}</section>
 <details class="card" id="edc"${edOpen?' open':''}><summary><h3>Itens e padrão da geladeira</h3></summary><p class="note" style="margin-top:8px"><b>Padrão</b> é quanto cabe de cada bebida com a geladeira cheia. <b>un/cx</b> é quantas unidades vêm em cada caixa: a reposição rápida usa isso para abrir caixas do estoque seco.</p><button type="button" class="btn gh sm" data-act="partoday">Usar a geladeira de hoje como padrão</button><div id="edl">${edHtml()}</div><button type="button" class="btn gh sm" data-act="resetcat" style="margin-top:18px">Voltar à lista original</button></details>
 <section class="card"><h3>Começar de novo</h3><p class="note">A geladeira volta ao padrão e o estoque seco volta ao último fechamento.</p><button type="button" class="btn gh sm" data-act="newc">Recomeçar o fechamento</button></section>${rawCard()}
-<p class="foot">Versão 8 (07/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
+<p class="foot">Versão 9 (07/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
 function readMsg(){const box=$('#pres'),r=parseMsg($('#paste').value),hasC=r.nm||r.ns,hasL=r.lots&&r.lots.length;pending=null;
   if(!hasC&&!hasL){box.innerHTML='<p class="err">Não encontrei os números. Cole a mensagem inteira, a partir da linha “Estoque Molhado”, “Estoque Seco” ou “Validades”.</p>';return;}
   pending=r;const date=r.date||addD(S.draft.date,-1),parts=[];
@@ -485,7 +488,7 @@ function info(msg){const o=document.createElement('div');o.className='ov';
 const IC_REP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h12M11 7l5 5-5 5M20 4v16"/></svg>';
 const VIEWS={molhado:['Geladeira','Estoque molhado'],seco:['Estoque seco','Depósito'],enviar:['Enviar','Mensagem do grupo'],mais:['Ajustes','Histórico e itens'],repor:['Reposição','Seco → geladeira'],validades:['Validades','Lotes no estoque']};
 function sum(){const el=$('#sum');let t='';
-  if(S.tab==='molhado'){let a=0,b=0,c=0;let f=0;items().forEach(it=>{const v=mv(it.id);if(v===it.par)a++;else if(v<it.par){if(tot(sv(it.id)))b++;else f++;}else c++;});t=a+' no padrão · '+b+' abaixo'+(c?' · '+c+' acima':'')+(f?' · '+f+' sem estoque':'');}
+  if(S.tab==='molhado'){let a=0,b=0,c=0;let f=0;parItems().forEach(it=>{const v=mv(it.id);if(v===it.par)a++;else if(v<it.par){if(tot(sv(it.id)))b++;else f++;}else c++;});t=a+' no padrão · '+b+' abaixo'+(c?' · '+c+' acima':'')+(f?' · '+f+' sem estoque':'');}
   else if(S.tab==='seco'){const r=prevE();let ch=0,z=0;items().forEach(it=>{const v=sv(it.id),o=r?(r.seco[it.id]||{}):null;if(o&&((o.cx||0)!==(v.cx||0)||(o.un||0)!==(v.un||0)))ch++;if(!tot(v))z++;});t=(r?ch+' mudaram desde '+ddmm(r.date)+' · ':'')+z+' zerados';}
   else if(S.tab==='enviar')t=statText();
   else if(S.tab==='repor')t='Quanto você colocou de cada bebida';
@@ -550,7 +553,7 @@ function calcKey(k){const r=cEval(calc.expr),it=byId(calc.item);
 const ACT={
   calc(){calcDraw();},
   dprev:()=>chDate(-1),dnext:()=>chDate(1),
-  allpar(){snap();items().forEach(it=>{S.draft.molhado[it.id]=it.par;});touch();render();toast('Geladeira no padrão',true);},
+  allpar(){snap();parItems().forEach(it=>{S.draft.molhado[it.id]=it.par;});touch();render();toast('Geladeira no padrão',true);},
   lastm(){const p=prevE();if(!p)return toast('Ainda não há fechamento anterior');snap();S.draft.molhado={...p.molhado};touch();render();toast('Geladeira igual a '+ddmm(p.date),true);},
   lasts(){const p=prevE();if(!p)return toast('Ainda não há fechamento anterior');snap();S.draft.seco=clone(p.seco);S.draft.vazias=p.vazias||0;touch();render();toast('Estoque igual a '+ddmm(p.date),true);},
   copy(){commit();copyText(fullText(S.draft),'Copiado. Agora é só colar no grupo.');sum();},
@@ -566,7 +569,7 @@ const ACT={
   hdel(b){const e=histAt(b);if(e)ask('Apagar o fechamento de '+nice(e.date)+' do histórico?','Apagar',()=>{S.hist=S.hist.filter(h=>h!==e);save();render();});},
   del(b){const it=byId(b.closest('.er').dataset.i);if(!it)return;ask('Tirar “'+it.name+'” da lista?','Tirar',()=>{const g=grpOf(it.id);g.items=g.items.filter(x=>x!==it);save();edRender();});},
   add(b){const g=S.cat.groups.find(x=>x.id===b.dataset.g);if(!g)return;const id=newId();g.items.push({id,name:'Novo item',par:0,per:g.per||0});save();edRender();const inp=document.querySelector('.er[data-i="'+id+'"] .en');if(inp){inp.focus();inp.select();}},
-  partoday(){ask('Usar os números da geladeira de hoje como novo padrão?','Usar',()=>{items().forEach(it=>{it.par=mv(it.id);});save();edRender();toast('Padrão atualizado');});},
+  partoday(){ask('Usar os números da geladeira de hoje como novo padrão?','Usar',()=>{parItems().forEach(it=>{it.par=mv(it.id);});save();edRender();toast('Padrão atualizado');});},
   resetcat(){ask('Voltar à lista original de itens e padrões? O que foi adicionado ou mudado aqui some.','Voltar',()=>{S.cat=defCat();save();render();toast('Lista original de volta');});},
   repapply:applyRepos,
   repclear(){repQ={};repS={};rFind='';render();},
