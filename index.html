@@ -99,6 +99,12 @@ h1{margin:0;font:700 38px/1.05 "Barlow Condensed",sans-serif}
 .it.nost .st{position:relative;opacity:.45;background:repeating-linear-gradient(135deg,var(--soft) 0 6px,var(--bg) 6px 12px)}
 .it.nost .st::after{content:"";position:absolute;left:6px;right:6px;top:50%;border-top:2px solid var(--red);transform:rotate(-8deg)}
 .it.nost .st button,.it.nost .st input{cursor:not-allowed;background:transparent}
+.gl{flex-basis:100%}
+.gl:empty{display:none}
+.gtog{display:inline-flex;gap:4px;align-items:center;min-height:32px;padding:0;border:0;background:none;color:var(--mut);font-size:14px}
+.gtog b{color:var(--ink)}
+.gfrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 2px}
+.gfrow span{flex:1 1 160px;font-size:14px;color:var(--mut)}
 .cxb{flex:none;min-width:56px;height:44px;padding:0 8px;border:1.5px solid var(--line);border-radius:12px;background:var(--soft);font-weight:700;font-size:15px}
 .find{display:block;width:calc(100% - 2*max(4vw,16px));height:46px;margin:12px max(4vw,16px) 10px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
 .rbar{position:fixed;left:0;right:0;bottom:calc(63px + env(safe-area-inset-bottom));z-index:5;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}
@@ -379,7 +385,11 @@ function step(b){const inp=b.closest('.st').querySelector('input'),row=b.closest
   inp.value=n;setVal(row.dataset.id,inp.dataset.f,n);refreshRow(row);pop(inp);}
 
 /* Reposição rápida: completa a geladeira e tira do estoque seco */
-let repQ={},repS={},rFind='';
+let repQ={},repS={},repG={},repO={},rFind='';
+function gAfter(it){const q=repQ[it.id]||0,t=takeUnits(sv(it.id),q,perOf(it));return noPar(it)?mv(it.id)+t.moved:Math.max(0,it.par-q)+t.moved;}
+const gVal=it=>repG[it.id]??gAfter(it);
+function glHtml(it){if(!(repQ[it.id]>0))return'';const v=gVal(it),o=repO[it.id];
+  return`<button type="button" class="gtog" data-gt aria-expanded="${!!o}">geladeira fica com <b>${v}</b>${repG[it.id]!=null?' (ajustado)':''} <span aria-hidden="true">${o?'▴':'▾'}</span></button>${o?`<div class="gfrow"><span>Não completou até o padrão? Coloque quanto ficou:</span><div class="st"><button type="button" data-gf="-1" aria-label="Menos">−</button><input data-gfi value="${v}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Geladeira fica com"><button type="button" data-gf="1" aria-label="Mais">+</button></div></div>`:''}`;}
 function setRep(id,cx,un){const it=byId(id),per=it?perOf(it):0;cx=Math.max(0,cx|0);un=Math.max(0,un|0);repS[id]={cx,un};repQ[id]=cx*per+un;}
 const repGet=id=>repS[id]||{cx:0,un:repQ[id]||0};
 function takeUnits(v,n,per){let cx=(v&&v.cx)||0,u=(v&&v.un)||0,need=n;const a=Math.min(u,need);u-=a;need-=a;
@@ -396,20 +406,20 @@ function infoR(it){const q=repQ[it.id]||0,v=sv(it.id),fl=firstLot(it.id);let h;
 function reporHtml(){let h=`<input class="find" id="rfind" type="search" placeholder="Buscar bebida" value="${esc(rFind)}" autocomplete="off" aria-label="Buscar bebida">`;
   for(const g of S.cat.groups){if(!g.items.length)continue;h+=`<section class="grp"><h2>${esc(g.label)}</h2>`;
     for(const it of g.items){const inf=infoR(it),per=perOf(it);
-      h+=`<div class="it${inf.c}" data-id="${esc(it.id)}" data-k="${esc(nz(dname(it)))}"><div class="nm"><b>${esc(it.name)}</b><small>${inf.h}</small></div><div class="ctl">${inf.c===' nost'?`<div class="sg gel"><span class="u" style="width:auto">geladeira</span><div class="st"><button type="button" data-gd="-1" aria-label="Menos na geladeira">−</button><input data-gm value="${mv(it.id)}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${esc(it.name)} na geladeira"><button type="button" data-gd="1" aria-label="Mais na geladeira">+</button></div></div>`:(per?rstp('cx',repGet(it.id).cx,it.name):'')+rstp('un',repGet(it.id).un,it.name,per)}</div></div>`;}
+      h+=`<div class="it${inf.c}" data-id="${esc(it.id)}" data-k="${esc(nz(dname(it)))}"><div class="nm"><b>${esc(it.name)}</b><small>${inf.h}</small></div><div class="ctl">${inf.c===' nost'?`<div class="sg gel"><span class="u" style="width:auto">geladeira</span><div class="st"><button type="button" data-gd="-1" aria-label="Menos na geladeira">−</button><input data-gm value="${mv(it.id)}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${esc(it.name)} na geladeira"><button type="button" data-gd="1" aria-label="Mais na geladeira">+</button></div></div>`:(per?rstp('cx',repGet(it.id).cx,it.name):'')+rstp('un',repGet(it.id).un,it.name,per)}</div><div class="gl">${inf.c===' nost'?'':glHtml(it)}</div></div>`;}
     h+='</section>';}
   return h+'<div class="rbar"><div class="wrap"><span id="rsum"></span><button type="button" class="btn pri" data-act="repapply" id="rgo">Repor</button></div></div>';}
-function refreshR(row){const it=byId(row.dataset.id);if(!it)return;const inf=infoR(it);row.className='it'+inf.c;row.querySelector('.nm small').innerHTML=inf.h;}
+function refreshR(row){const it=byId(row.dataset.id);if(!it)return;const inf=infoR(it);row.className='it'+inf.c;row.querySelector('.nm small').innerHTML=inf.h;const g=row.querySelector('.gl');if(g)g.innerHTML=inf.c===' nost'?'':glHtml(it);}
 function rSum(){const ids=Object.keys(repQ).filter(id=>repQ[id]>0&&byId(id)),n=ids.reduce((s,id)=>s+repQ[id],0),el=$('#rsum'),b=$('#rgo');if(!el)return;
   el.textContent=ids.length?ids.length+(ids.length===1?' bebida · ':' bebidas · ')+n+' un':'Coloque quanto repôs de cada bebida';b.disabled=!ids.length;}
 function applyFind(){const q=nz(rFind);document.querySelectorAll('#view .grp').forEach(sec=>{let any=false;sec.querySelectorAll('.it').forEach(r=>{const ok=!q||r.dataset.k.includes(q);r.hidden=!ok;if(ok)any=true;});sec.hidden=!any;});}
 function applyRepos(){const ids=Object.keys(repQ).filter(id=>repQ[id]>0&&byId(id));if(!ids.length)return;
   snap();const d=S.draft;let moved=0;const short=[];
   for(const id of ids){const it=byId(id),q=repQ[id],t=takeUnits(sv(id),q,perOf(it));
-    d.seco[id]=t.v;d.molhado[id]=noPar(it)?mv(id)+t.moved:Math.max(0,it.par-q)+t.moved;moved+=t.moved;
+    d.seco[id]=t.v;d.molhado[id]=repG[id]!=null?repG[id]:(noPar(it)?mv(id)+t.moved:Math.max(0,it.par-q)+t.moved);moved+=t.moved;
     takeLots(id,q,'gel',0);for(const x of takeLots(id,t.moved,'seco',perOf(it)))addGel(id,x.exp,x.n);trimGel(id);
     if(t.moved<q)short.push(dname(it)+' (faltaram '+(q-t.moved)+')');}
-  d.dirty=true;repQ={};repS={};rFind='';save();go('molhado');
+  d.dirty=true;repQ={};repS={};repG={};repO={};rFind='';save();go('molhado');
   toast('Reposição feita: '+moved+' un saíram do estoque seco e dos lotes',true);
   if(short.length)info('Não tinha estoque suficiente de: '+short.join(', ')+'. A geladeira ficou abaixo do padrão nesses itens.');}
 
@@ -450,7 +460,7 @@ function maisHtml(){return`${standalone()?'':'<section class="card"><h3>Instalar
 <section class="card"><h3>Histórico neste aparelho</h3>${histHtml()}</section>
 <details class="card" id="edc"${edOpen?' open':''}><summary><h3>Itens e padrão da geladeira</h3></summary><p class="note" style="margin-top:8px"><b>Padrão</b> é quanto cabe de cada bebida com a geladeira cheia. <b>un/cx</b> é quantas unidades vêm em cada caixa: a reposição rápida usa isso para abrir caixas do estoque seco.</p><button type="button" class="btn gh sm" data-act="partoday">Usar a geladeira de hoje como padrão</button><div id="edl">${edHtml()}</div><button type="button" class="btn gh sm" data-act="resetcat" style="margin-top:18px">Voltar à lista original</button></details>
 <section class="card"><h3>Começar de novo</h3><p class="note">A geladeira volta ao padrão e o estoque seco volta ao último fechamento.</p><button type="button" class="btn gh sm" data-act="newc">Recomeçar o fechamento</button></section>${rawCard()}
-<p class="foot">Versão 10 (08/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
+<p class="foot">Versão 11 (08/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
 function readMsg(){const box=$('#pres'),r=parseMsg($('#paste').value),hasC=r.nm||r.ns,hasL=r.lots&&r.lots.length;pending=null;
   if(!hasC&&!hasL){box.innerHTML='<p class="err">Não encontrei os números. Cole a mensagem inteira, a partir da linha “Estoque Molhado”, “Estoque Seco” ou “Validades”.</p>';return;}
   pending=r;const date=r.date||addD(S.draft.date,-1),parts=[];
@@ -576,7 +586,7 @@ const ACT={
   partoday(){ask('Usar os números da geladeira de hoje como novo padrão?','Usar',()=>{parItems().forEach(it=>{it.par=mv(it.id);});save();edRender();toast('Padrão atualizado');});},
   resetcat(){ask('Voltar à lista original de itens e padrões? O que foi adicionado ou mudado aqui some.','Voltar',()=>{S.cat=defCat();save();render();toast('Lista original de volta');});},
   repapply:applyRepos,
-  repclear(){repQ={};repS={};rFind='';render();},
+  repclear(){repQ={};repS={};repG={};repO={};rFind='';render();},
   lotadd(){const it=byId($('#lit').value),q=(lotF.cx||0)+(lotF.un||0),exp=$('#lexp').value,err=$('#lerr');
     const bad=!it?'Escolha a bebida.':q<1?'Coloque a quantidade.':!/^\d{4}-\d{2}-\d{2}$/.test(exp)?'Coloque a data de vencimento.':'';
     if(bad){err.textContent=bad;err.hidden=false;return;}
@@ -587,7 +597,7 @@ const ACT={
   lotcopy(){copyText(lotText(),'Lista de validades copiada');}
 };
 
-document.addEventListener('click',e=>{const gd=e.target.closest('[data-gd]');if(gd){const row=gd.closest('.it'),id=row.dataset.id,inp=row.querySelector('input[data-gm]'),n=Math.max(0,mv(id)+(+gd.dataset.gd));setVal(id,'m',n);inp.value=n;pop(inp);return;}const ck=e.target.closest('[data-ck]');if(ck){calcKey(ck.dataset.ck);return;}const b=e.target.closest('[data-tab],[data-d],[data-act],[data-rd],[data-rcx],[data-ld],[data-lu]');if(!b||b.closest('.ov'))return;
+document.addEventListener('click',e=>{const gt=e.target.closest('[data-gt],[data-gf]');if(gt){const row=gt.closest('.it'),it=byId(row.dataset.id);if(gt.hasAttribute('data-gt'))repO[it.id]=!repO[it.id];else repG[it.id]=Math.max(0,gVal(it)+(+gt.dataset.gf));refreshR(row);if(!gt.hasAttribute('data-gt')){const i=row.querySelector('input[data-gfi]');if(i)pop(i);}return;}const gd=e.target.closest('[data-gd]');if(gd){const row=gd.closest('.it'),id=row.dataset.id,inp=row.querySelector('input[data-gm]'),n=Math.max(0,mv(id)+(+gd.dataset.gd));setVal(id,'m',n);inp.value=n;pop(inp);return;}const ck=e.target.closest('[data-ck]');if(ck){calcKey(ck.dataset.ck);return;}const b=e.target.closest('[data-tab],[data-d],[data-act],[data-rd],[data-rcx],[data-ld],[data-lu]');if(!b||b.closest('.ov'))return;
   const ds=b.dataset;
   if(ds.tab)return go(ds.tab);
   if(ds.d)return step(b);
@@ -598,7 +608,8 @@ document.addEventListener('click',e=>{const gd=e.target.closest('[data-gd]');if(
 const V=$('#view');
 const digits=t=>{const c=t.value.replace(/\D/g,'').slice(0,4);if(c!==t.value)t.value=c;return c;};
 V.addEventListener('input',e=>{const t=e.target;
-  if(t.matches('input[data-gm]')){setVal(t.closest('.it').dataset.id,'m',parseInt(digits(t),10)||0);}
+  if(t.matches('input[data-gfi]')){const row=t.closest('.it'),it=byId(row.dataset.id);repG[it.id]=parseInt(digits(t),10)||0;const b=row.querySelector('.gtog b');if(b)b.textContent=repG[it.id];}
+  else if(t.matches('input[data-gm]')){setVal(t.closest('.it').dataset.id,'m',parseInt(digits(t),10)||0);}
   else if(t.matches('input[data-r]')){const row=t.closest('.it'),id=row.dataset.id,c={...repGet(id)};c[t.dataset.rk]=parseInt(digits(t),10)||0;setRep(id,c.cx,c.un);refreshR(row);rSum();}
   else if(t.matches('input[data-lq]')){const c=digits(t),l=lotAt(t);if(l){l[t.dataset.k]=parseInt(c,10)||0;save();}}
   else if(t.matches('input[data-lfi]')){lotF[t.dataset.k]=parseInt(digits(t),10)||0;}
