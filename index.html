@@ -77,6 +77,19 @@ h1{margin:0;font:700 38px/1.05 "Barlow Condensed",sans-serif}
 .grp h2,.lh{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0;padding:12px max(4vw,16px) 8px;background:var(--bg);border-bottom:1px solid var(--line);font:700 21px/1.1 "Barlow Condensed",sans-serif}
 .grp h2 small,.lh small{font:500 14px Barlow,sans-serif;color:var(--mut)}
 .lh.r{color:var(--red)}
+.lv{position:sticky;top:0;z-index:3;height:61px;display:flex;align-items:center;padding:8px max(4vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.lv .seg{flex:1;width:100%}
+.lv .seg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:0 6px;font:700 17px "Barlow Condensed",sans-serif}
+.lv .seg button+button{border-left:1.5px solid var(--line)}
+.lv svg{width:18px;height:18px;flex:none}
+.lots .lh{top:61px;scroll-margin-top:61px;flex-wrap:wrap;row-gap:2px}.lots .lh small{margin-left:auto;text-align:right}
+.lh small em{font-style:normal;font-weight:600;color:var(--amb)}.lh small em.r{color:var(--red)}
+.lsub{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px max(4vw,16px);border-bottom:1px solid var(--line)}
+.lsub>span{flex:1 1 100%;font-size:14px;color:var(--mut)}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--soft);font-weight:600;font-size:15px}
+.chip b{font-weight:700;color:var(--mut)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chip.on b{color:var(--bg)}
+.ord{flex:none;display:grid;place-items:center;min-width:38px;height:38px;padding:0 6px;border-radius:10px;background:var(--soft);font:700 17px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--mut)}
 .lh.a{color:var(--amb)}
 .it{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px max(4vw,16px);border-bottom:1px solid var(--line)}
 .it.chg{background:var(--hi)}
@@ -473,14 +486,36 @@ function setExp(d,m,y){if(!(d&&m&&y)){lotF.exp='';return false;}const last=new D
 let lotF={item:'',cx:0,un:0,exp:'',loc:'seco',add:true},lotOpen=null;
 const lstp=(k,v,attr)=>`<div class="sg"><span class="u">${k}</span><div class="st"><button type="button" data-ld="-1" data-k="${k}"${attr} aria-label="Menos (${k})">−</button><input data-k="${k}"${attr==' data-lf'?' data-lfi':' data-lq'} value="${v}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Quantidade (${k})"><button type="button" data-ld="1" data-k="${k}"${attr} aria-label="Mais (${k})">+</button></div></div>`;
 const optHtml=sel=>S.cat.groups.map(g=>`<optgroup label="${esc(g.label)}">${g.items.map(it=>`<option value="${esc(it.id)}"${it.id===sel?' selected':''}>${esc(dname(it))}</option>`).join('')}</optgroup>`).join('');
-function lotRow(l){const d=daysTo(l.exp),w=esc(when(d));
-  return`<div class="it" data-lot="${esc(l.id)}"><div class="nm"><b>${esc(lname(l))}</b><small>${l.loc==='gel'?'<b style="display:inline;font:inherit;font-weight:700">na geladeira</b> · ':''}${d<0?'<em>'+w+'</em>':d<=SOON?'<em class="am">'+w+'</em>':w} · <button type="button" class="dedit" data-act="lotdate" aria-label="Mudar a data de validade">${dmy(l.exp)} ✎</button></small></div><button type="button" class="ib" data-act="lotdel" aria-label="Tirar este lote">×</button><div class="ctl">${lstp('cx',l.cx||0,'')}${lstp('un',l.un||0,'')}</div></div>`;}
+function lotRow(l,o){o=o||{};const d=daysTo(l.exp),w=esc(when(d));
+  return`<div class="it" data-lot="${esc(l.id)}">${o.ord?'<span class="ord" aria-label="Ordem de entrada">'+o.ord+'º</span>':''}<div class="nm"><b>${esc(lname(l))}</b><small>${o.pre||''}${l.loc==='gel'?'<b style="display:inline;font:inherit;font-weight:700">na geladeira</b> · ':''}${d<0?'<em>'+w+'</em>':d<=SOON?'<em class="am">'+w+'</em>':w} · <button type="button" class="dedit" data-act="lotdate" aria-label="Mudar a data de validade">${dmy(l.exp)} ✎</button></small></div><button type="button" class="ib" data-act="lotdel" aria-label="Tirar este lote">×</button><div class="ctl">${lstp('cx',l.cx||0,'')}${lstp('un',l.un||0,'')}</div></div>`;}
 const lotsHoje=()=>S.lots.filter(l=>l.loc!=='gel'&&!l.summed&&l.added&&iso(new Date(l.added))===todayISO());
+/* Validades: três jeitos de ver a lista */
+const nl=n=>n+(n===1?' lote':' lotes');
+const LVIEWS=[['exp','Vencimento','<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'],['cat','Categoria','<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>'],['ent','Entrada','<path d="M4 6h10M4 12h10M4 18h6M18 4v15M15 16l3 3 3-3"/>']];
+function lotSwitch(){const v=S.lotView||'exp';return'<div id="lvs"></div><div class="lv"><div class="seg" role="group" aria-label="Organizar os lotes por">'+LVIEWS.map(([k,t,ic])=>`<button type="button" data-act="lview" data-w="${k}" aria-pressed="${v===k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg>${t}</button>`).join('')+'</div></div>';}
+const lsec=(t,c,a,id,sm,ro)=>a.length?`<h2 class="lh ${c}"${id?' id="'+id+'"':''}>${t}<small>${sm||nl(a.length)}</small></h2>${a.map(l=>lotRow(l,ro&&ro(l))).join('')}`:'';
+function lotsByExp(b){return lsec('Vencidos','r',b.v)+lsec('Vencem em até '+SOON+' dias','a',b.s)+lsec('Mais de '+SOON+' dias','',b.l);}
+function lotCats(){const L=lotsSorted(),out=[];
+  for(const g of S.cat.groups){const a=L.filter(l=>g.items.some(i=>i.id===l.item));if(a.length)out.push({id:g.id,t:(g.emoji?g.emoji+' ':'')+g.label,a});}
+  const o=L.filter(l=>!byId(l.item));if(o.length)out.push({id:'outros',t:'Outros',a:o});return out;}
+function lotsByCat(){const C=lotCats();let h='';
+  if(C.length>1)h+='<div class="lsub"><span>Pular para</span>'+C.map(c=>`<button type="button" class="chip" data-act="lvjump" data-g="${esc(c.id)}">${esc(c.t)} <b>${c.a.length}</b></button>`).join('')+'</div>';
+  for(const c of C){const v=c.a.filter(l=>daysTo(l.exp)<0).length,sn=c.a.filter(l=>{const d=daysTo(l.exp);return d>=0&&d<=SOON;}).length;
+    const sm=[nl(c.a.length),v?'<em class="r">'+v+(v===1?' vencido':' vencidos')+'</em>':'',sn?'<em>'+sn+' em até '+SOON+' dias</em>':'',].filter(Boolean).join(' · ');
+    h+=lsec(esc(c.t),'',c.a,'lg-'+esc(c.id),sm);}
+  return h;}
+function lotsByEntry(){const idx=new Map(S.lots.map((l,i)=>[l,i]));
+  const A=[...S.lots].sort((a,b)=>(a.added||0)-(b.added||0)||idx.get(a)-idx.get(b)),ord=new Map(A.map((l,i)=>[l,i+1])),nw=S.lotEnt==='new',L=nw?A.reverse():A;
+  const td=todayISO(),G=[];for(const l of L){const k=l.added?iso(new Date(l.added)):'';let g=G[G.length-1];if(!g||g.k!==k){g={k,a:[]};G.push(g);}g.a.push(l);}
+  const lab=k=>!k?'Vieram da mensagem do grupo':k===td?'Entraram hoje':k===addD(td,-1)?'Entraram ontem':'Entraram '+nice(k);
+  let h=`<div class="lsub"><span>${nw?'Do último lote colocado até o primeiro':'Do primeiro lote que entrou até o último colocado'}</span><button type="button" class="chip${nw?'':' on'}" data-act="lvent" data-w="old" aria-pressed="${!nw}">Mais antigo</button><button type="button" class="chip${nw?' on':''}" data-act="lvent" data-w="new" aria-pressed="${nw}">Mais recente</button></div>`;
+  for(const g of G)h+=lsec(esc(lab(g.k)),'',g.a,'','',l=>({ord:ord.get(l),pre:l.added?'entrou '+hhmm(l.added)+' · ':''}));
+  return h;}
+function lotRefocus(){const s=$('#lvs');if(s){const y=s.getBoundingClientRect().top+scrollY;if(scrollY>y)scrollTo(0,y);}}
 function validadesHtml(){const b=lotBuckets(),open=lotOpen??!S.lots.length;let h='';
   {const lh=lotsHoje();if(lh.length)h+=`<section class="card" style="background:var(--hi);border-color:transparent"><h3>Lotes de hoje ainda fora do estoque</h3><p class="note">${esc(lh.map(l=>lname(l)+': '+cu(l)).join(' · '))}</p><button type="button" class="btn pri" data-act="sumhoje">Somar ${lh.length} ${lh.length===1?'lote':'lotes'} ao estoque seco</button> <button type="button" class="btn gh sm" data-act="sumnao">Já estão no estoque</button></section>`;}
   if(open)h+=`<section class="card"><h3>Novo lote</h3><label class="fl">Bebida<select id="lit"><option value="">Escolha a bebida</option>${optHtml(lotF.item)}</select></label><div class="frow">${lstp('cx',lotF.cx,' data-lf')}${lstp('un',lotF.un,' data-lf')}</div><div class="seg" role="group" aria-label="Onde está" style="margin:0 0 14px;width:max-content"><button type="button" data-lu="seco" aria-pressed="${lotF.loc!=='gel'}">No estoque</button><button type="button" data-lu="gel" aria-pressed="${lotF.loc==='gel'}">Na geladeira</button></div><div class="fl">Vence em<div class="dwrap"><input id="lexpt" value="${lotF.exp?lotF.exp.slice(8,10)+'/'+lotF.exp.slice(5,7)+'/'+lotF.exp.slice(0,4):''}" inputmode="numeric" placeholder="digite dd/mm/aaaa" maxlength="10" autocomplete="off" aria-label="Data de vencimento"><div class="dsel">${dateSel()}</div></div></div>${lotF.loc==='gel'?'':`<label class="chk"><input type="checkbox" id="ladd"${lotF.add?' checked':''}> Somar ao estoque seco (bebida que acabou de chegar)</label>`}<button type="button" class="btn pri" data-act="lotadd">Adicionar lote</button><p class="err" id="lerr" hidden></p></section>`;
-  const sec=(t,c,a)=>a.length?`<h2 class="lh ${c}">${t}<small>${a.length} ${a.length===1?'lote':'lotes'}</small></h2>${a.map(lotRow).join('')}`:'';
-  h+=S.lots.length?sec('Vencidos','r',b.v)+sec('Vencem em até '+SOON+' dias','a',b.s)+sec('Mais de '+SOON+' dias','',b.l)+'<div class="card" style="border:0;padding:0"><button type="button" class="btn gh sm" data-act="lotcopy">Copiar lista para o grupo</button></div>':'<p class="empty">Nenhum lote cadastrado ainda. Escolha a bebida, a quantidade e a data de vencimento.</p>';
+  h+=S.lots.length?lotSwitch()+'<div class="lots">'+(S.lotView==='cat'?lotsByCat():S.lotView==='ent'?lotsByEntry():lotsByExp(b))+'</div><div class="card" style="border:0;padding:0"><button type="button" class="btn gh sm" data-act="lotcopy">Copiar lista para o grupo</button></div>':'<p class="empty">Nenhum lote cadastrado ainda. Escolha a bebida, a quantidade e a data de vencimento.</p>';
   return h+rawCard();}
 
 /* Enviar */
@@ -665,7 +700,10 @@ const ACT={
   sumhoje(){const lh=lotsHoje();if(!lh.length)return;snap();for(const l of lh){const v=sv(l.item);S.draft.seco[l.item]={cx:(v.cx||0)+(l.cx||0),un:(v.un||0)+(l.un||0)};l.summed=true;}S.draft.dirty=true;save();render();toast(lh.length+(lh.length===1?' lote somado':' lotes somados')+' ao estoque seco',true);},
   sumnao(){lotsHoje().forEach(l=>{l.summed=true;});save();render();},
   lotdate(b){const l=lotAt(b);if(l)editDate(l);},
-  lotcopy(){copyText(lotText(),'Lista de validades copiada');}
+  lotcopy(){copyText(lotText(),'Lista de validades copiada');},
+  lview(b){if(S.lotView===b.dataset.w)return;S.lotView=b.dataset.w;save();render();lotRefocus();},
+  lvent(b){S.lotEnt=b.dataset.w;save();render();lotRefocus();},
+  lvjump(b){const el=document.getElementById('lg-'+b.dataset.g);if(el)scrollTo({top:el.getBoundingClientRect().top+scrollY-61,behavior:'smooth'});}
 };
 
 document.addEventListener('click',e=>{const gt=e.target.closest('[data-gt],[data-gf]');if(gt){const row=gt.closest('.it'),it=byId(row.dataset.id);if(gt.hasAttribute('data-gt'))repO[it.id]=!repO[it.id];else repG[it.id]=Math.max(0,gVal(it)+(+gt.dataset.gf));refreshR(row);if(!gt.hasAttribute('data-gt')){const i=row.querySelector('input[data-gfi]');if(i)pop(i);}return;}const gd=e.target.closest('[data-gd]');if(gd){const row=gd.closest('.it'),id=row.dataset.id,inp=row.querySelector('input[data-gm]'),n=Math.max(0,mv(id)+(+gd.dataset.gd));setVal(id,'m',n);inp.value=n;pop(inp);return;}const ck=e.target.closest('[data-ck]');if(ck){calcKey(ck.dataset.ck);return;}const b=e.target.closest('[data-tab],[data-d],[data-act],[data-rd],[data-rcx],[data-ld],[data-lu]');if(!b||b.closest('.ov'))return;
