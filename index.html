@@ -131,6 +131,12 @@ h1{margin:0;font:700 38px/1.05 "Barlow Condensed",sans-serif}
 .al b{display:block;font-weight:600}
 .al.r b{color:var(--red)}
 .al span{color:var(--mut)}
+.cr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.cr:first-of-type{border-top:0}
+.cr .nm{flex:1;min-width:0}
+.cr .nm b{font-weight:600;color:var(--ink)}
+.cr small{display:block;color:var(--mut);font-size:14px}
+.cr small em{color:var(--red);font-style:normal}
 .fl{display:block;margin:0 0 12px;font-size:14px;font-weight:600;color:var(--mut)}
 .fl select,.fl input{display:block;width:100%;height:48px;margin-top:4px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:500 16px Barlow,sans-serif}
 .frow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:0 0 14px}
@@ -312,10 +318,10 @@ function lotText(){const L=['📅 *VALIDADES* · '+nice(todayISO()),'_⚠️ ven
   if(!G.size)L.push('','Nenhum lote cadastrado.');return L.join('\n');}
 
 /* Avisos */
-function alerts(e){const a={out:[],so:[],comp:[]};
+function alerts(e){const a={out:[],so:[],comp:[],cids:[]};
   for(const g of S.cat.groups)for(const it of g.items){const m=e.molhado[it.id]||0,s=tot(e.seco[it.id]),nm=g.pre+it.name+g.suf;
     if(!m&&!s)a.out.push(nm);else if(!s)a.so.push(nm);
-    if(!g.nopar&&it.par>m&&s>0)a.comp.push(nm+' ('+m+' de '+it.par+')');}
+    if(!g.nopar&&it.par>m&&s>0){a.comp.push(nm+' ('+m+' de '+it.par+')');a.cids.push(it.id);}}
   return a;}
 function alertText(){const a=alerts(S.draft),b=lotBuckets(),L=['⚠️ *AVISOS* · '+nice(S.draft.date)];
   const sec=(t,arr)=>{if(arr.length)L.push('',t,...arr.map(x=>'• '+x));};
@@ -436,6 +442,27 @@ function applyRepos(){const ids=Object.keys(repQ).filter(id=>repQ[id]>0&&byId(id
   toast('Reposição feita: '+moved+' un saíram do estoque seco e dos lotes',true);
   if(short.length)info('Não tinha estoque suficiente de: '+short.join(', ')+'. A geladeira ficou abaixo do padrão nesses itens.');}
 
+/* Completar a geladeira pelos avisos */
+const avail=id=>{const it=byId(id),v=sv(id),per=it?perOf(it):0;return(v.un||0)+(per>0?(v.cx||0)*per:0);};
+function fillGel(id,n){const it=byId(id),d=S.draft,per=perOf(it),t=takeUnits(sv(id),n,per);
+  d.seco[id]=t.v;d.molhado[id]=mv(id)+t.moved;for(const x of takeLots(id,t.moved,'seco',per))addGel(id,x.exp,x.n);trimGel(id);return t.moved;}
+function fillDone(moved,short,what){S.draft.dirty=true;save();render();toast(what+': '+moved+' un saíram do estoque seco',true);
+  if(short.length)info('Não tinha estoque suficiente de: '+short.join(', ')+'. A geladeira ficou abaixo do padrão nesses itens.');}
+function fillAsk(id){const it=byId(id);if(!it)return;const need=Math.max(0,it.par-mv(id)),av=avail(id);let n=Math.min(need,av);
+  const o=document.createElement('div');o.className='ov';
+  o.innerHTML='<div class="dlg" role="dialog" aria-modal="true"><p></p><p class="note" style="margin:-8px 0 14px"></p><div class="fl">Quantas você colocou?<div class="st" style="margin-top:8px;width:max-content"><button type="button" data-fd="-1" aria-label="Menos">−</button><input id="fqn" style="width:64px;min-height:0;height:44px;border:0;border-radius:0;padding:0;text-align:center;font:600 21px Barlow,sans-serif" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Quantas colocou"><button type="button" data-fd="1" aria-label="Mais">+</button></div></div><div class="bt"><button type="button" class="btn gh sm" data-x>Cancelar</button><button type="button" class="btn pri sm" data-ok>Completei</button></div></div>';
+  o.querySelector('p').textContent=dname(it)+': '+mv(id)+' de '+it.par+' na geladeira';
+  const fl=firstLot(id);o.querySelector('.note').textContent='No estoque: '+cu(sv(id))+(fl?' · use primeiro o lote de '+dmy(fl.exp):'');
+  const inp=o.querySelector('#fqn');inp.value=n;document.body.append(o);inp.focus();inp.select();
+  const setN=v=>{n=Math.max(0,Math.min(av,v|0));inp.value=n;};
+  inp.addEventListener('input',()=>{n=Math.min(av,parseInt(inp.value.replace(/\D/g,''),10)||0);});
+  const ok=()=>{o.remove();if(!n)return;snap();const mvd=fillGel(id,n);fillDone(mvd,[],dname(it)+' +'+mvd+' na geladeira');};
+  o.addEventListener('click',e=>{const fd=e.target.closest('[data-fd]');if(fd)return setN(n+(+fd.dataset.fd));if(e.target===o||e.target.closest('[data-x]'))o.remove();else if(e.target.closest('[data-ok]'))ok();});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')ok();else if(e.key==='Escape')o.remove();});}
+function fillAll(){const ids=alerts(S.draft).cids;if(!ids.length)return;snap();let moved=0;const short=[];
+  for(const id of ids){const it=byId(id),need=it.par-mv(id),m=fillGel(id,need);moved+=m;if(m<need)short.push(dname(it)+' (faltaram '+(need-m)+')');}
+  fillDone(moved,short,'Geladeira completada');}
+
 /* Validades: tela */
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 function dateSel(){const e=lotF.exp,dd=e?+e.slice(8,10):0,mm=e?+e.slice(5,7):0,yy=e?+e.slice(0,4):0,y0=new Date().getFullYear();
@@ -461,7 +488,11 @@ const statText=()=>{const d=S.draft;return d.saved?(d.dirty?'Mudou depois de sal
 function alertsHtml(){const a=alerts(S.draft),b=lotBuckets(),li=(t,arr,c)=>arr.length?`<div class="al ${c}"><b>${t}</b><span>${esc(arr.join(', '))}</span></div>`:'';
   const lv=b.v.map(lotLine),ls=b.s.map(lotLine);
   if(!a.out.length&&!a.so.length&&!a.comp.length&&!lv.length&&!ls.length)return'<section class="card"><h3>Avisos</h3><p class="note" style="margin:0">Nada em falta hoje.</p></section>';
-  return`<section class="card"><h3>Avisos</h3>${li('Acabou',a.out,'r')}${li('Acabou no estoque, só tem na geladeira',a.so,'')}${li('Dá pra completar a geladeira',a.comp,'')}${li('Lotes vencidos',lv,'r')}${li('Vencem em até '+SOON+' dias',ls,'')}<button type="button" class="btn gh sm" data-act="copyal">Copiar avisos</button></section>`;}
+  return`<section class="card"><h3>Avisos</h3>${li('Acabou',a.out,'r')}${li('Acabou no estoque, só tem na geladeira',a.so,'')}${compHtml(a)}${li('Lotes vencidos',lv,'r')}${li('Vencem em até '+SOON+' dias',ls,'')}<button type="button" class="btn gh sm" data-act="copyal">Copiar avisos</button></section>`;}
+function compHtml(a){if(!a.cids.length)return'';
+  const rows=a.cids.map(id=>{const it=byId(id),m=mv(id),av=avail(id),f=Math.min(it.par-m,av);
+    return`<div class="cr" data-id="${esc(id)}"><div class="nm"><b>${esc(dname(it))}</b><small>${m} de ${it.par} · vai ${f} un${f<it.par-m?' <em>(só tem '+av+')</em>':''} · no estoque: ${esc(cu(sv(id)))}</small></div><button type="button" class="btn gh sm" data-act="fill1">Completar</button></div>`;}).join('');
+  return`<div class="al"><b>Dá pra completar a geladeira</b>${rows}${a.cids.length>1?`<button type="button" class="btn pri sm" data-act="fillall" style="margin-top:8px">Completei tudo</button>`:''}</div>`;}
 const rawCard=()=>'<div class="card" id="rawc" hidden><p class="note">Não deu para copiar sozinho. Toque e segure no texto abaixo e escolha Copiar.</p><textarea id="raw" readonly></textarea></div>';
 function enviarHtml(){const t=fullText(S.draft);
   return`<div class="acts"><button type="button" class="btn pri" data-act="copy">Copiar texto</button><a class="btn wa" data-act="wa" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">WhatsApp</a></div>${rawCard()}${alertsHtml()}<div class="chat"><div class="bub">${waHtml(t)}</div></div>`;}
@@ -615,6 +646,8 @@ const ACT={
   partoday(){ask('Usar os números da geladeira de hoje como novo padrão?','Usar',()=>{parItems().forEach(it=>{it.par=mv(it.id);});save();edRender();toast('Padrão atualizado');});},
   resetcat(){ask('Voltar à lista original de itens e padrões? O que foi adicionado ou mudado aqui some.','Voltar',()=>{S.cat=defCat();save();render();toast('Lista original de volta');});},
   repapply:applyRepos,
+  fill1(b){fillAsk(b.closest('.cr').dataset.id);},
+  fillall:fillAll,
   repclear(){repQ={};repS={};repG={};repO={};rFind='';render();},
   lotadd(){const it=byId($('#lit').value),q=(lotF.cx||0)+(lotF.un||0),exp=lotF.exp,err=$('#lerr');
     const bad=!it?'Escolha a bebida.':q<1?'Coloque a quantidade.':!/^\d{4}-\d{2}-\d{2}$/.test(exp)?'Coloque a data de vencimento.':'';
