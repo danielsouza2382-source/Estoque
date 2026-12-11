@@ -99,6 +99,8 @@ h1{margin:0;font:700 38px/1.05 "Barlow Condensed",sans-serif}
 .it.nost .st{position:relative;opacity:.45;background:repeating-linear-gradient(135deg,var(--soft) 0 6px,var(--bg) 6px 12px)}
 .it.nost .st::after{content:"";position:absolute;left:6px;right:6px;top:50%;border-top:2px solid var(--red);transform:rotate(-8deg)}
 .it.nost .st button,.it.nost .st input{cursor:not-allowed;background:transparent}
+.dwrap{display:grid;gap:8px;margin-top:4px}.dwrap input{margin-top:0!important}
+.dsel{display:grid;grid-template-columns:1fr 1.2fr 1.2fr;gap:8px}.dsel select{margin-top:0!important}
 .gl{flex-basis:100%}
 .gl:empty{display:none}
 .gtog{display:inline-flex;gap:4px;align-items:center;min-height:32px;padding:0;border:0;background:none;color:var(--mut);font-size:14px}
@@ -381,8 +383,12 @@ function refreshRow(row){const id=row.dataset.id,r=prevE(),it=byId(id);
   row.className='it'+inf.c;row.querySelector('.nm small').innerHTML=inf.h;}
 function setVal(id,f,n){const d=S.draft;if(f==='m'){d.molhado[id]=n;trimGel(id);}else if(f==='v')d.vazias=n;else{const v={cx:0,un:0,...d.seco[id]};v[f]=n;d.seco[id]=v;}d.dirty=true;save();sum();}
 const pop=el=>{el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');};
-function step(b){const inp=b.closest('.st').querySelector('input'),row=b.closest('.it');const n=Math.max(0,(parseInt(inp.value,10)||0)+(+b.dataset.d));
-  inp.value=n;setVal(row.dataset.id,inp.dataset.f,n);refreshRow(row);pop(inp);}
+const unSeco=id=>{const it=byId(id),v=sv(id),per=it?perOf(it):0;return(v.un||0)+(per>0?(v.cx||0)*per:0);};
+function lotSeco(id,before){const it=byId(id);if(!it)return;const d=before-unSeco(id);if(d>0&&S.lots.some(l=>l.item===id&&l.loc!=='gel')){takeLots(id,d,'seco',perOf(it));save();refreshVb();}}
+function refreshVb(){const nb=S.lots.filter(l=>daysTo(l.exp)<=SOON).length,bd=$('#vbdg');if(bd){bd.textContent=nb;bd.hidden=!nb;}}
+const focBefore={};
+function step(b){const fld=b.closest('.st').querySelector('input').dataset.f,rid=b.closest('.it').dataset.id,bef=(fld==='cx'||fld==='un')?unSeco(rid):null;const inp=b.closest('.st').querySelector('input'),row=b.closest('.it');const n=Math.max(0,(parseInt(inp.value,10)||0)+(+b.dataset.d));
+  inp.value=n;setVal(row.dataset.id,inp.dataset.f,n);refreshRow(row);pop(inp);if(bef!=null){lotSeco(rid,bef);refreshRow(b.closest('.it'));}}
 
 /* Reposição rápida: completa a geladeira e tira do estoque seco */
 let repQ={},repS={},repG={},repO={},rFind='';
@@ -424,13 +430,19 @@ function applyRepos(){const ids=Object.keys(repQ).filter(id=>repQ[id]>0&&byId(id
   if(short.length)info('Não tinha estoque suficiente de: '+short.join(', ')+'. A geladeira ficou abaixo do padrão nesses itens.');}
 
 /* Validades: tela */
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+function dateSel(){const e=lotF.exp,dd=e?+e.slice(8,10):0,mm=e?+e.slice(5,7):0,yy=e?+e.slice(0,4):0,y0=new Date().getFullYear();
+  const o=(v,l,sel)=>`<option value="${v}"${sel?' selected':''}>${l}</option>`;let d=o('','Dia',!dd),m=o('','Mês',!mm),y=o('','Ano',!yy);
+  for(let i=1;i<=31;i++)d+=o(i,pad(i),i===dd);MES.forEach((n,i)=>{m+=o(i+1,n,i+1===mm);});for(let i=y0-1;i<=y0+5;i++)y+=o(i,i,i===yy);
+  return`<select id="ld" aria-label="Dia">${d}</select><select id="lm" aria-label="Mês">${m}</select><select id="ly" aria-label="Ano">${y}</select>`;}
+function setExp(d,m,y){if(!(d&&m&&y)){lotF.exp='';return false;}const last=new Date(y,m,0).getDate();if(d>last)d=last;lotF.exp=y+'-'+pad(m)+'-'+pad(d);return true;}
 let lotF={item:'',cx:0,un:0,exp:'',loc:'seco'},lotOpen=null;
 const lstp=(k,v,attr)=>`<div class="sg"><span class="u">${k}</span><div class="st"><button type="button" data-ld="-1" data-k="${k}"${attr} aria-label="Menos (${k})">−</button><input data-k="${k}"${attr==' data-lf'?' data-lfi':' data-lq'} value="${v}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Quantidade (${k})"><button type="button" data-ld="1" data-k="${k}"${attr} aria-label="Mais (${k})">+</button></div></div>`;
 const optHtml=sel=>S.cat.groups.map(g=>`<optgroup label="${esc(g.label)}">${g.items.map(it=>`<option value="${esc(it.id)}"${it.id===sel?' selected':''}>${esc(dname(it))}</option>`).join('')}</optgroup>`).join('');
 function lotRow(l){const d=daysTo(l.exp),w=esc(when(d));
   return`<div class="it" data-lot="${esc(l.id)}"><div class="nm"><b>${esc(lname(l))}</b><small>${l.loc==='gel'?'<b style="display:inline;font:inherit;font-weight:700">na geladeira</b> · ':''}${d<0?'<em>'+w+'</em>':d<=SOON?'<em class="am">'+w+'</em>':w} · ${dmy(l.exp)}</small></div><button type="button" class="ib" data-act="lotdel" aria-label="Tirar este lote">×</button><div class="ctl">${lstp('cx',l.cx||0,'')}${lstp('un',l.un||0,'')}</div></div>`;}
 function validadesHtml(){const b=lotBuckets(),open=lotOpen??!S.lots.length;let h='';
-  if(open)h+=`<section class="card"><h3>Novo lote</h3><label class="fl">Bebida<select id="lit"><option value="">Escolha a bebida</option>${optHtml(lotF.item)}</select></label><div class="frow">${lstp('cx',lotF.cx,' data-lf')}${lstp('un',lotF.un,' data-lf')}</div><div class="seg" role="group" aria-label="Onde está" style="margin:0 0 14px;width:max-content"><button type="button" data-lu="seco" aria-pressed="${lotF.loc!=='gel'}">No estoque</button><button type="button" data-lu="gel" aria-pressed="${lotF.loc==='gel'}">Na geladeira</button></div><label class="fl">Vence em<input type="date" id="lexp" value="${esc(lotF.exp)}"></label><button type="button" class="btn pri" data-act="lotadd">Adicionar lote</button><p class="err" id="lerr" hidden></p></section>`;
+  if(open)h+=`<section class="card"><h3>Novo lote</h3><label class="fl">Bebida<select id="lit"><option value="">Escolha a bebida</option>${optHtml(lotF.item)}</select></label><div class="frow">${lstp('cx',lotF.cx,' data-lf')}${lstp('un',lotF.un,' data-lf')}</div><div class="seg" role="group" aria-label="Onde está" style="margin:0 0 14px;width:max-content"><button type="button" data-lu="seco" aria-pressed="${lotF.loc!=='gel'}">No estoque</button><button type="button" data-lu="gel" aria-pressed="${lotF.loc==='gel'}">Na geladeira</button></div><div class="fl">Vence em<div class="dwrap"><input id="lexpt" value="${lotF.exp?lotF.exp.slice(8,10)+'/'+lotF.exp.slice(5,7)+'/'+lotF.exp.slice(0,4):''}" inputmode="numeric" placeholder="digite dd/mm/aaaa" maxlength="10" autocomplete="off" aria-label="Data de vencimento"><div class="dsel">${dateSel()}</div></div></div><button type="button" class="btn pri" data-act="lotadd">Adicionar lote</button><p class="err" id="lerr" hidden></p></section>`;
   const sec=(t,c,a)=>a.length?`<h2 class="lh ${c}">${t}<small>${a.length} ${a.length===1?'lote':'lotes'}</small></h2>${a.map(lotRow).join('')}`:'';
   h+=S.lots.length?sec('Vencidos','r',b.v)+sec('Vencem em até '+SOON+' dias','a',b.s)+sec('Mais de '+SOON+' dias','',b.l)+'<div class="card" style="border:0;padding:0"><button type="button" class="btn gh sm" data-act="lotcopy">Copiar lista para o grupo</button></div>':'<p class="empty">Nenhum lote cadastrado ainda. Escolha a bebida, a quantidade e a data de vencimento.</p>';
   return h+rawCard();}
@@ -460,7 +472,7 @@ function maisHtml(){return`${standalone()?'':'<section class="card"><h3>Instalar
 <section class="card"><h3>Histórico neste aparelho</h3>${histHtml()}</section>
 <details class="card" id="edc"${edOpen?' open':''}><summary><h3>Itens e padrão da geladeira</h3></summary><p class="note" style="margin-top:8px"><b>Padrão</b> é quanto cabe de cada bebida com a geladeira cheia. <b>un/cx</b> é quantas unidades vêm em cada caixa: a reposição rápida usa isso para abrir caixas do estoque seco.</p><button type="button" class="btn gh sm" data-act="partoday">Usar a geladeira de hoje como padrão</button><div id="edl">${edHtml()}</div><button type="button" class="btn gh sm" data-act="resetcat" style="margin-top:18px">Voltar à lista original</button></details>
 <section class="card"><h3>Começar de novo</h3><p class="note">A geladeira volta ao padrão e o estoque seco volta ao último fechamento.</p><button type="button" class="btn gh sm" data-act="newc">Recomeçar o fechamento</button></section>${rawCard()}
-<p class="foot">Versão 11 (08/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
+<p class="foot">Versão 12 (11/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
 function readMsg(){const box=$('#pres'),r=parseMsg($('#paste').value),hasC=r.nm||r.ns,hasL=r.lots&&r.lots.length;pending=null;
   if(!hasC&&!hasL){box.innerHTML='<p class="err">Não encontrei os números. Cole a mensagem inteira, a partir da linha “Estoque Molhado”, “Estoque Seco” ou “Validades”.</p>';return;}
   pending=r;const date=r.date||addD(S.draft.date,-1),parts=[];
@@ -587,7 +599,7 @@ const ACT={
   resetcat(){ask('Voltar à lista original de itens e padrões? O que foi adicionado ou mudado aqui some.','Voltar',()=>{S.cat=defCat();save();render();toast('Lista original de volta');});},
   repapply:applyRepos,
   repclear(){repQ={};repS={};repG={};repO={};rFind='';render();},
-  lotadd(){const it=byId($('#lit').value),q=(lotF.cx||0)+(lotF.un||0),exp=$('#lexp').value,err=$('#lerr');
+  lotadd(){const it=byId($('#lit').value),q=(lotF.cx||0)+(lotF.un||0),exp=lotF.exp,err=$('#lerr');
     const bad=!it?'Escolha a bebida.':q<1?'Coloque a quantidade.':!/^\d{4}-\d{2}-\d{2}$/.test(exp)?'Coloque a data de vencimento.':'';
     if(bad){err.textContent=bad;err.hidden=false;return;}
     S.lots.push({id:newId(),item:it.id,name:dname(it),cx:lotF.cx||0,un:lotF.un||0,exp,loc:lotF.loc==='gel'?'gel':'seco',added:Date.now()});
@@ -614,17 +626,21 @@ V.addEventListener('input',e=>{const t=e.target;
   else if(t.matches('input[data-lq]')){const c=digits(t),l=lotAt(t);if(l){l[t.dataset.k]=parseInt(c,10)||0;save();}}
   else if(t.matches('input[data-lfi]')){lotF[t.dataset.k]=parseInt(digits(t),10)||0;}
   else if(t.id==='lexp'){lotF.exp=t.value;}
+  else if(t.id==='lexpt'){let g=t.value.replace(/\D/g,'').slice(0,8),f=g.slice(0,2)+(g.length>2?'/'+g.slice(2,4):'')+(g.length>4?'/'+g.slice(4):'');if(t.value!==f)t.value=f;
+    let ok=false;if(g.length===8||g.length===6){const d=+g.slice(0,2),m=+g.slice(2,4),y=g.length===6?2000+ +g.slice(4):+g.slice(4);ok=d>=1&&d<=31&&m>=1&&m<=12&&y>=2000&&setExp(d,m,y);}if(!ok)lotF.exp='';
+    const ds=t.parentElement.querySelector('.dsel');if(ds&&ok)ds.innerHTML=dateSel();}
   else if(t.id==='rfind'){rFind=t.value;applyFind();}
   else if(t.matches('.st input')){const row=t.closest('.it');setVal(row.dataset.id,t.dataset.f,parseInt(digits(t),10)||0);refreshRow(row);}
   else if(t.matches('.en')){const it=byId(t.closest('.er').dataset.i);if(it){it.name=t.value.replace(/\s+/g,' ').slice(0,40);save();}}
   else if(t.matches('.epc')){const it=byId(t.closest('.er').dataset.i);if(it){it.per=parseInt(digits(t),10)||0;save();}}
   else if(t.matches('.ep')){const it=byId(t.closest('.er').dataset.i);if(it){it.par=parseInt(digits(t),10)||0;save();}}});
 V.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='ld'||t.id==='lm'||t.id==='ly'){const v=id=>+($('#'+id).value||0);if(setExp(v('ld'),v('lm'),v('ly'))){$('#lexpt').value=lotF.exp.slice(8,10)+'/'+lotF.exp.slice(5,7)+'/'+lotF.exp.slice(0,4);$('#ld').value=+lotF.exp.slice(8,10);}else $('#lexpt').value='';return;}
   if(t.id==='lit'){lotF.item=t.value;}
   else if(t.id==='lexp'){lotF.exp=t.value;}
   else if(t.matches('.en')){const it=byId(t.closest('.er').dataset.i);if(it){it.name=it.name.trim()||'Sem nome';t.value=it.name;save();}}});
-V.addEventListener('focusin',e=>{const t=e.target;if(t.matches('.st input,.ep'))setTimeout(()=>{try{t.select();}catch(_){}},0);});
-V.addEventListener('focusout',e=>{const t=e.target;if(t.value!=='')return;
+V.addEventListener('focusin',e=>{const t=e.target;if(t.matches('.st input[data-f=cx],.st input[data-f=un]')){const id=t.closest('.it').dataset.id;if(focBefore[id]==null)focBefore[id]=unSeco(id);}if(t.matches('.st input,.ep'))setTimeout(()=>{try{t.select();}catch(_){}},0);});
+V.addEventListener('focusout',e=>{const t=e.target;if(t.matches('.st input[data-f=cx],.st input[data-f=un]')){const row=t.closest('.it'),id=row.dataset.id;setTimeout(()=>{const nf=document.activeElement;if(nf&&nf.closest&&nf.closest('.it')===row)return;if(focBefore[id]!=null){lotSeco(id,focBefore[id]);delete focBefore[id];refreshRow(row);}},0);}if(t.value!=='')return;
   if(t.matches('.st input,.ep'))t.value='0';});
 V.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.matches('.st input')){e.preventDefault();const all=[...V.querySelectorAll('.st input')].filter(x=>!x.closest('[hidden]')),nx=all[all.indexOf(t)+1];if(nx)nx.focus();else t.blur();}});
 
