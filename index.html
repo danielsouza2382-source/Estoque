@@ -418,10 +418,10 @@ function step(b){const fld=b.closest('.st').querySelector('input').dataset.f,rid
 
 /* Reposição rápida: completa a geladeira e tira do estoque seco */
 let repQ={},repS={},repG={},repO={},rFind='';
-function gAfter(it){const q=repQ[it.id]||0,t=takeUnits(sv(it.id),q,perOf(it));return noPar(it)?mv(it.id)+t.moved:Math.max(0,it.par-q)+t.moved;}
+function gAfter(it){const q=repQ[it.id]||0;if(!q)return mv(it.id);const t=takeUnits(sv(it.id),q,perOf(it));return noPar(it)?mv(it.id)+t.moved:Math.max(0,it.par-q)+t.moved;}
 const gVal=it=>repG[it.id]??gAfter(it);
-function glHtml(it){if(!(repQ[it.id]>0))return'';const v=gVal(it),o=repO[it.id];
-  return`<button type="button" class="gtog" data-gt aria-expanded="${!!o}">geladeira fica com <b>${v}</b>${repG[it.id]!=null?' (ajustado)':''} <span aria-hidden="true">${o?'▴':'▾'}</span></button>${o?`<div class="gfrow"><span>Não completou até o padrão? Coloque quanto ficou:</span><div class="st"><button type="button" data-gf="-1" aria-label="Menos">−</button><input data-gfi value="${v}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Geladeira fica com"><button type="button" data-gf="1" aria-label="Mais">+</button></div></div>`:''}`;}
+function glHtml(it){const v=gVal(it),o=repO[it.id],q=repQ[it.id]>0;
+  return`<button type="button" class="gtog" data-gt aria-expanded="${!!o}">geladeira fica com <b>${v}</b>${repG[it.id]!=null?' (ajustado)':''} <span aria-hidden="true">${o?'▴':'▾'}</span></button>${o?`<div class="gfrow"><span>${q?'Não completou até o padrão? Coloque quanto ficou:':'Não vai repor? Coloque quanto tem na geladeira:'}</span><div class="st"><button type="button" data-gf="-1" aria-label="Menos">−</button><input data-gfi value="${v}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Geladeira fica com"><button type="button" data-gf="1" aria-label="Mais">+</button></div></div>`:''}`;}
 function setRep(id,cx,un){const it=byId(id),per=it?perOf(it):0;cx=Math.max(0,cx|0);un=Math.max(0,un|0);repS[id]={cx,un};repQ[id]=cx*per+un;}
 const repGet=id=>repS[id]||{cx:0,un:repQ[id]||0};
 function takeUnits(v,n,per){let cx=(v&&v.cx)||0,u=(v&&v.un)||0,need=n;const a=Math.min(u,need);u-=a;need-=a;
@@ -443,16 +443,18 @@ function reporHtml(){let h=`<input class="find" id="rfind" type="search" placeho
   return h+'<div class="rbar"><div class="wrap"><span id="rsum"></span><button type="button" class="btn pri" data-act="repapply" id="rgo">Repor</button></div></div>';}
 function refreshR(row){const it=byId(row.dataset.id);if(!it)return;const inf=infoR(it);row.className='it'+inf.c;row.querySelector('.nm small').innerHTML=inf.h;const g=row.querySelector('.gl');if(g)g.innerHTML=inf.c===' nost'?'':glHtml(it);}
 function rSum(){const ids=Object.keys(repQ).filter(id=>repQ[id]>0&&byId(id)),n=ids.reduce((s,id)=>s+repQ[id],0),el=$('#rsum'),b=$('#rgo');if(!el)return;
-  el.textContent=ids.length?ids.length+(ids.length===1?' bebida · ':' bebidas · ')+n+' un':'Coloque quanto repôs de cada bebida';b.disabled=!ids.length;}
+  const a=gAdj().length,aj=a?a+(a===1?' ajuste':' ajustes')+' na geladeira':'';el.textContent=ids.length?ids.length+(ids.length===1?' bebida · ':' bebidas · ')+n+' un'+(aj?' · '+aj:''):aj||'Coloque quanto repôs de cada bebida';b.disabled=!ids.length&&!a;}
 function applyFind(){const q=nz(rFind);document.querySelectorAll('#view .grp').forEach(sec=>{let any=false;sec.querySelectorAll('.it').forEach(r=>{const ok=!q||r.dataset.k.includes(q);r.hidden=!ok;if(ok)any=true;});sec.hidden=!any;});}
-function applyRepos(){const ids=Object.keys(repQ).filter(id=>repQ[id]>0&&byId(id));if(!ids.length)return;
+const gAdj=()=>Object.keys(repG).filter(id=>!(repQ[id]>0)&&byId(id)&&repG[id]!==mv(id));
+function applyRepos(){const ids=Object.keys(repQ).filter(id=>repQ[id]>0&&byId(id)),adj=gAdj();if(!ids.length&&!adj.length)return;
   snap();const d=S.draft;let moved=0;const short=[];
+  for(const id of adj){d.molhado[id]=repG[id];trimGel(id);}
   for(const id of ids){const it=byId(id),q=repQ[id],t=takeUnits(sv(id),q,perOf(it));
     d.seco[id]=t.v;d.molhado[id]=repG[id]!=null?repG[id]:(noPar(it)?mv(id)+t.moved:Math.max(0,it.par-q)+t.moved);moved+=t.moved;
     takeLots(id,q,'gel',0);for(const x of takeLots(id,t.moved,'seco',perOf(it)))addGel(id,x.exp,x.n);trimGel(id);
     if(t.moved<q)short.push(dname(it)+' (faltaram '+(q-t.moved)+')');}
   d.dirty=true;repQ={};repS={};repG={};repO={};rFind='';save();go('molhado');
-  toast('Reposição feita: '+moved+' un saíram do estoque seco e dos lotes',true);
+  toast(ids.length?'Reposição feita: '+moved+' un saíram do estoque seco e dos lotes'+(adj.length?' · geladeira ajustada em '+adj.length:''):'Geladeira ajustada em '+adj.length+(adj.length===1?' bebida':' bebidas'),true);
   if(short.length)info('Não tinha estoque suficiente de: '+short.join(', ')+'. A geladeira ficou abaixo do padrão nesses itens.');}
 
 /* Completar a geladeira pelos avisos */
@@ -706,7 +708,7 @@ const ACT={
   lvjump(b){const el=document.getElementById('lg-'+b.dataset.g);if(el)scrollTo({top:el.getBoundingClientRect().top+scrollY-61,behavior:'smooth'});}
 };
 
-document.addEventListener('click',e=>{const gt=e.target.closest('[data-gt],[data-gf]');if(gt){const row=gt.closest('.it'),it=byId(row.dataset.id);if(gt.hasAttribute('data-gt'))repO[it.id]=!repO[it.id];else repG[it.id]=Math.max(0,gVal(it)+(+gt.dataset.gf));refreshR(row);if(!gt.hasAttribute('data-gt')){const i=row.querySelector('input[data-gfi]');if(i)pop(i);}return;}const gd=e.target.closest('[data-gd]');if(gd){const row=gd.closest('.it'),id=row.dataset.id,inp=row.querySelector('input[data-gm]'),n=Math.max(0,mv(id)+(+gd.dataset.gd));setVal(id,'m',n);inp.value=n;pop(inp);return;}const ck=e.target.closest('[data-ck]');if(ck){calcKey(ck.dataset.ck);return;}const b=e.target.closest('[data-tab],[data-d],[data-act],[data-rd],[data-rcx],[data-ld],[data-lu]');if(!b||b.closest('.ov'))return;
+document.addEventListener('click',e=>{const gt=e.target.closest('[data-gt],[data-gf]');if(gt){const row=gt.closest('.it'),it=byId(row.dataset.id);if(gt.hasAttribute('data-gt'))repO[it.id]=!repO[it.id];else repG[it.id]=Math.max(0,gVal(it)+(+gt.dataset.gf));refreshR(row);rSum();if(!gt.hasAttribute('data-gt')){const i=row.querySelector('input[data-gfi]');if(i)pop(i);}return;}const gd=e.target.closest('[data-gd]');if(gd){const row=gd.closest('.it'),id=row.dataset.id,inp=row.querySelector('input[data-gm]'),n=Math.max(0,mv(id)+(+gd.dataset.gd));setVal(id,'m',n);inp.value=n;pop(inp);return;}const ck=e.target.closest('[data-ck]');if(ck){calcKey(ck.dataset.ck);return;}const b=e.target.closest('[data-tab],[data-d],[data-act],[data-rd],[data-rcx],[data-ld],[data-lu]');if(!b||b.closest('.ov'))return;
   const ds=b.dataset;
   if(ds.tab)return go(ds.tab);
   if(ds.d)return step(b);
@@ -717,7 +719,7 @@ document.addEventListener('click',e=>{const gt=e.target.closest('[data-gt],[data
 const V=$('#view');
 const digits=t=>{const c=t.value.replace(/\D/g,'').slice(0,4);if(c!==t.value)t.value=c;return c;};
 V.addEventListener('input',e=>{const t=e.target;
-  if(t.matches('input[data-gfi]')){const row=t.closest('.it'),it=byId(row.dataset.id);repG[it.id]=parseInt(digits(t),10)||0;const b=row.querySelector('.gtog b');if(b)b.textContent=repG[it.id];}
+  if(t.matches('input[data-gfi]')){const row=t.closest('.it'),it=byId(row.dataset.id);repG[it.id]=parseInt(digits(t),10)||0;const b=row.querySelector('.gtog b');if(b)b.textContent=repG[it.id];rSum();}
   else if(t.matches('input[data-gm]')){setVal(t.closest('.it').dataset.id,'m',parseInt(digits(t),10)||0);}
   else if(t.matches('input[data-r]')){const row=t.closest('.it'),id=row.dataset.id,c={...repGet(id)};c[t.dataset.rk]=parseInt(digits(t),10)||0;setRep(id,c.cx,c.un);refreshR(row);rSum();}
   else if(t.matches('input[data-lq]')){const c=digits(t),l=lotAt(t);if(l){l[t.dataset.k]=parseInt(c,10)||0;save();}}
