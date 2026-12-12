@@ -496,8 +496,8 @@ function lotSwitch(){const v=S.lotView||'exp';return'<div id="lvs"></div><div cl
 const lsec=(t,c,a,id,sm,ro)=>a.length?`<h2 class="lh ${c}"${id?' id="'+id+'"':''}>${t}<small>${sm||nl(a.length)}</small></h2>${a.map(l=>lotRow(l,ro&&ro(l))).join('')}`:'';
 function lotsByExp(b){return lsec('Vencidos','r',b.v)+lsec('Vencem em até '+SOON+' dias','a',b.s)+lsec('Mais de '+SOON+' dias','',b.l);}
 function lotCats(){const L=lotsSorted(),out=[];
-  for(const g of S.cat.groups){const a=L.filter(l=>g.items.some(i=>i.id===l.item));if(a.length)out.push({id:g.id,t:(g.emoji?g.emoji+' ':'')+g.label,a});}
-  const o=L.filter(l=>!byId(l.item));if(o.length)out.push({id:'outros',t:'Outros',a:o});return out;}
+  for(const g of S.cat.groups){const pos=new Map(g.items.map((i,k)=>[i.id,k]));const a=L.filter(l=>pos.has(l.item)).sort((x,y)=>pos.get(x.item)-pos.get(y.item));if(a.length)out.push({id:g.id,t:(g.emoji?g.emoji+' ':'')+g.label,a});}
+  const o=L.filter(l=>!byId(l.item)).sort((x,y)=>lname(x).localeCompare(lname(y)));if(o.length)out.push({id:'outros',t:'Outros',a:o});return out;}
 function lotsByCat(){const C=lotCats();let h='';
   if(C.length>1)h+='<div class="lsub"><span>Pular para</span>'+C.map(c=>`<button type="button" class="chip" data-act="lvjump" data-g="${esc(c.id)}">${esc(c.t)} <b>${c.a.length}</b></button>`).join('')+'</div>';
   for(const c of C){const v=c.a.filter(l=>daysTo(l.exp)<0).length,sn=c.a.filter(l=>{const d=daysTo(l.exp);return d>=0&&d<=SOON;}).length;
