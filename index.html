@@ -305,7 +305,7 @@ const tot=v=>v?(v.cx||0)+(v.un||0):0;
 function fresh(date,ignoreSame){
   const same=!ignoreSame&&S.hist.find(h=>h.date===date);
   if(same)return{date,molhado:{...same.molhado},seco:clone(same.seco),vazias:same.vazias||0,saved:true,dirty:false};
-  const p=S.hist.find(h=>h.date<date),m={};items().forEach(it=>{const pm=p&&p.molhado?p.molhado[it.id]||0:0;m[it.id]=noPar(it)?pm:(p&&!tot((p.seco||{})[it.id])?Math.min(it.par,pm):it.par);});
+  const p=S.hist.find(h=>h.date<date),m={};items().forEach(it=>{const pm=p&&p.molhado?p.molhado[it.id]||0:0;const pv=(p&&p.seco||{})[it.id]||{},per=perOf(it),ps=(pv.un||0)+(per>0?(pv.cx||0)*per:0);m[it.id]=noPar(it)?pm:(p?Math.min(it.par,pm+ps):it.par);});
   return{date,molhado:m,seco:p?clone(p.seco):{},vazias:p?p.vazias||0:0,saved:false,dirty:false};
 }
 function upsert(e){S.hist=S.hist.filter(h=>h.date!==e.date);S.hist.push(e);S.hist.sort(byDate);if(S.hist.length>120)S.hist.length=120;}
@@ -577,7 +577,7 @@ function maisHtml(){return`${standalone()?'':'<section class="card"><h3>Instalar
 <section class="card"><h3>Histórico neste aparelho</h3>${histHtml()}</section>
 <details class="card" id="edc"${edOpen?' open':''}><summary><h3>Itens e padrão da geladeira</h3></summary><p class="note" style="margin-top:8px"><b>Padrão</b> é quanto cabe de cada bebida com a geladeira cheia. <b>un/cx</b> é quantas unidades vêm em cada caixa: a reposição rápida usa isso para abrir caixas do estoque seco.</p><button type="button" class="btn gh sm" data-act="partoday">Usar a geladeira de hoje como padrão</button><div id="edl">${edHtml()}</div><button type="button" class="btn gh sm" data-act="resetcat" style="margin-top:18px">Voltar à lista original</button></details>
 <section class="card"><h3>Começar de novo</h3><p class="note">A geladeira volta ao padrão e o estoque seco volta ao último fechamento.</p><button type="button" class="btn gh sm" data-act="newc">Recomeçar o fechamento</button></section>${rawCard()}
-<p class="foot">Versão 28 (14/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
+<p class="foot">Versão 30 (14/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
 function readMsg(){const box=$('#pres'),r=parseMsg($('#paste').value),hasC=r.nm||r.ns,hasL=r.lots&&r.lots.length;pending=null;
   if(!hasC&&!hasL){box.innerHTML='<p class="err">Não encontrei os números. Cole a mensagem inteira, a partir da linha “Estoque Molhado”, “Estoque Seco” ou “Validades”.</p>';return;}
   pending=r;const date=r.date||addD(S.draft.date,-1),parts=[];
@@ -692,7 +692,8 @@ function calcKey(k){const r=cEval(calc.expr),it=byId(calc.item);
 const ACT={
   calc(){calcDraw();},
   dprev:()=>chDate(-1),dnext:()=>chDate(1),
-  allpar(){snap();parItems().forEach(it=>{S.draft.molhado[it.id]=it.par;});touch();render();toast('Geladeira no padrão',true);},
+  allpar(){snap();const p=prevE(),lim=[];parItems().forEach(it=>{const base=p&&p.molhado?(p.molhado[it.id]||0):mv(it.id),cap=Math.max(mv(it.id)>it.par?0:0,base+unSeco(it.id)),v=Math.min(it.par,cap);S.draft.molhado[it.id]=v;if(v<it.par)lim.push(dname(it)+' '+v+'/'+it.par);});
+    touch();render();toast(lim.length?'Geladeira no padrão, menos '+lim.length+' sem estoque suficiente':'Geladeira no padrão',true);if(lim.length)info('Não deu para chegar no padrão (geladeira de ontem + estoque seco): '+lim.join(', ')+'.');},
   lastm(){const p=prevE();if(!p)return toast('Ainda não há fechamento anterior');snap();S.draft.molhado={...p.molhado};touch();render();toast('Geladeira igual a '+ddmm(p.date),true);},
   lasts(){const p=prevE();if(!p)return toast('Ainda não há fechamento anterior');snap();S.draft.seco=clone(p.seco);S.draft.vazias=p.vazias||0;touch();render();toast('Estoque igual a '+ddmm(p.date),true);},
   copy(){commit();copyText(fullText(S.draft),'Copiado. Agora é só colar no grupo.');sum();},
