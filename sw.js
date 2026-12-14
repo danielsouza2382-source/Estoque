@@ -1,7 +1,7 @@
 // Guarda o app no celular para abrir mesmo sem internet.
 // Ao publicar uma versão nova, troque o número abaixo.
-const VERSAO = 'fechamento-v28';
-const BASE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
+const VERSAO = 'fechamento-v29';
+const BASE = ['./', './index.html', './manifest-v2.webmanifest?v=28', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));
