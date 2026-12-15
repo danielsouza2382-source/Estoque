@@ -22,7 +22,7 @@
    PICTURE: a própria lista de contagem, aberta no meio do uso; em Enviar, o balão do WhatsApp.
    COLOUR and TYPE: azul-gelo na geladeira, papelão no seco e nas validades, carvão no envio, vermelho só para falta; Barlow Condensed + Barlow.
    LAYOUT: uma coluna; a faixa colorida do topo diz onde você está; abas embaixo, no alcance do polegar. */
-:root{color-scheme:light;--bg:#fff;--ink:#121212;--mut:#5c5a52;--line:#ebe8de;--soft:#f7f5ee;--ice:#ffd21f;--kraft:#f2a900;--kink:#121212;--coal:#fff0a6;--red:#c8281c;--redbg:#fdecea;--amb:#8a5a00;--hi:#fff6cc;--chat:#efe7dc;--bub:#d9fdd3;--bubink:#111b21;--wa:#168a46;--band:var(--ice);--bink:#121212}
+:root{color-scheme:light;--bg:#fff;--ink:#121212;--mut:#5c5a52;--line:#ebe8de;--soft:#f7f5ee;--ice:#ffd21f;--kraft:#ffd21f;--kink:#121212;--coal:#ffd21f;--red:#c8281c;--redbg:#fdecea;--amb:#8a5a00;--hi:#fff6cc;--chat:#efe7dc;--bub:#d9fdd3;--bubink:#111b21;--wa:#168a46;--band:var(--ice);--bink:#121212}
 
 
 :root[data-theme=light]{color-scheme:light}
@@ -232,7 +232,7 @@ body[data-v=repor] .toast{bottom:calc(140px + env(safe-area-inset-bottom))}
 <nav class="tabs" aria-label="Seções"><div class="wrap">
   <button type="button" data-tab="molhado" style="--tc:var(--ice);--ti:#121212"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M5 9.5h14M8.5 5.5v1.5M8.5 12.5v3"/></svg></span>Geladeira</button>
   <button type="button" data-tab="seco" style="--tc:var(--kraft);--ti:#121212"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5 12 11.5l8.5-4M12 11.5v9"/></svg></span>Estoque</button>
-  <button type="button" data-tab="enviar" style="--tc:var(--wa);--ti:#fff"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 3.5 10 14"/><path d="M20.5 3.5 14 20.5l-4-6.5-6.5-4z"/></svg></span>Enviar</button>
+  <button type="button" data-tab="enviar" style="--tc:var(--ice);--ti:#121212"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 3.5 10 14"/><path d="M20.5 3.5 14 20.5l-4-6.5-6.5-4z"/></svg></span>Enviar</button>
   <button type="button" data-tab="mais" style="--tc:var(--ink);--ti:var(--bg)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span>Ajustes</button>
 </div></nav>
 <script>
@@ -585,7 +585,7 @@ function maisHtml(){return`${standalone()?'':'<section class="card"><h3>Instalar
 <section class="card"><h3>Histórico neste aparelho</h3>${histHtml()}</section>
 <details class="card" id="edc"${edOpen?' open':''}><summary><h3>Itens e padrão da geladeira</h3></summary><p class="note" style="margin-top:8px"><b>Padrão</b> é quanto cabe de cada bebida com a geladeira cheia. <b>un/cx</b> é quantas unidades vêm em cada caixa: a reposição rápida usa isso para abrir caixas do estoque seco.</p><button type="button" class="btn gh sm" data-act="partoday">Usar a geladeira de hoje como padrão</button><div id="edl">${edHtml()}</div><button type="button" class="btn gh sm" data-act="resetcat" style="margin-top:18px">Voltar à lista original</button></details>
 <section class="card"><h3>Começar de novo</h3><p class="note">A geladeira volta ao padrão e o estoque seco volta ao último fechamento.</p><button type="button" class="btn gh sm" data-act="newc">Recomeçar o fechamento</button></section>${rawCard()}
-<p class="foot">Versão 31 (14/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
+<p class="foot">Versão 32 (14/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
 function readMsg(){const box=$('#pres'),r=parseMsg($('#paste').value),hasC=r.nm||r.ns,hasL=r.lots&&r.lots.length;pending=null;
   if(!hasC&&!hasL){box.innerHTML='<p class="err">Não encontrei os números. Cole a mensagem inteira, a partir da linha “Estoque Molhado”, “Estoque Seco” ou “Validades”.</p>';return;}
   pending=r;const date=r.date||addD(S.draft.date,-1),parts=[];
