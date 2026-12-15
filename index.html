@@ -276,7 +276,7 @@ function inferDate(d,m,y){if(d<1||d>31||m<1||m>12)return null;const now=new Date
 let mem=true;try{localStorage.setItem('__t','1');localStorage.removeItem('__t');}catch(e){mem=false;}
 let S=null;if(mem){try{S=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){S=null;}}
 if(!S||!S.cat||!Array.isArray(S.cat.groups)||!Array.isArray(S.hist)){const cat=defCat();S={v:3,cat,hist:seedHist(cat),draft:null,tab:'molhado',lots:[]};}
-(function migrate(){if(!Array.isArray(S.lots))S.lots=[];
+(function migrate(){if(!Array.isArray(S.lots))S.lots=[];S.lots=S.lots.filter(l=>l.loc!=='gel');S.lotLoc='seco';
   S.lots.forEach(l=>{if(l.cx===undefined){l.cx=l.unit==='cx'?l.qty||0:0;l.un=l.unit==='cx'?0:l.qty||0;delete l.qty;delete l.unit;}if(!l.loc)l.loc='seco';});
   if((S.v||1)<3){const G=S.cat.groups,find=id=>{for(const g of G){const i=g.items.findIndex(x=>x.id===id);if(i>=0)return g.items.splice(i,1)[0];}return null;};
     let gc=G.find(g=>g.id==='gc');if(!gc){const d=DEF.find(g=>g.id==='gc');gc={...d,items:[]};const li=G.findIndex(g=>g.id==='latas');G.splice(li<0?G.length:li+1,0,gc);}
@@ -341,7 +341,7 @@ const firstGel=id=>lotsSorted().find(l=>l.item===id&&l.loc==='gel')||null;
 function takeLots(id,n,loc,per){const out=[];let need=n;per=boxOf(byId(id))||per;
   for(const l of lotsSorted().filter(x=>x.item===id&&(x.loc==='gel')===(loc==='gel'))){if(need<=0)break;const t=takeUnits(l,need,per);if(!t.moved)continue;l.cx=t.v.cx;l.un=t.v.un;need-=t.moved;out.push({exp:l.exp,n:t.moved});}
   S.lots=S.lots.filter(l=>(l.cx||0)+(l.un||0)>0);return out;}
-function addGel(id,exp,n){const l=S.lots.find(x=>x.item===id&&x.loc==='gel'&&x.exp===exp);if(l)l.un=(l.un||0)+n;else{const it=byId(id);S.lots.push({id:newId(),item:id,name:it?dname(it):'',cx:0,un:n,exp,loc:'gel',added:Date.now()});}}
+function addGel(id,exp,n){return;const l=S.lots.find(x=>x.item===id&&x.loc==='gel'&&x.exp===exp);if(l)l.un=(l.un||0)+n;else{const it=byId(id);S.lots.push({id:newId(),item:id,name:it?dname(it):'',cx:0,un:n,exp,loc:'gel',added:Date.now()});}}
 function trimGel(id){const n=S.lots.filter(x=>x.item===id&&x.loc==='gel').reduce((s,l)=>s+(l.un||0),0)-(S.draft.molhado[id]??0);if(n>0)takeLots(id,n,'gel',0);}
 const lotAt=el=>S.lots.find(x=>x.id===el.closest('[data-lot]').dataset.lot);
 function lotBuckets(){const b={v:[],s:[],l:[]};for(const l of lotsSorted()){const d=daysTo(l.exp);(d<0?b.v:d<=SOON?b.s:b.l).push(l);}return b;}
@@ -408,7 +408,7 @@ function parseMsg(txt){
 
 /* Linhas da contagem */
 function infoM(it){if(noPar(it)){const v=mv(it.id);return{c:v?'':' zero',h:v?'':'<em>sem na geladeira</em>'};}
-const v=mv(it.id),p=it.par,semSeco=v<p&&!tot(sv(it.id));let h='padrão '+p;if(semSeco)h+=' · sem estoque no seco';else if(v<p)h+=' · <em>faltam '+(p-v)+'</em>';else if(v>p)h+=' · '+(v-p)+' a mais';const gl=firstGel(it.id);if(gl){const d=daysTo(gl.exp);if(d<=SOON)h+=' · '+(d<0?'<em>'+cu(gl)+' vencido na geladeira ('+dmy(gl.exp)+')</em>':'<em class="am">'+cu(gl)+' na geladeira vence '+dmy(gl.exp)+'</em>');}return{c:semSeco?'':(v!==p?' chg':'')+(v===0&&p>0?' zero':''),h};}
+const v=mv(it.id),p=it.par,semSeco=v<p&&!tot(sv(it.id));let h='padrão '+p;if(semSeco)h+=' · sem estoque no seco';else if(v<p)h+=' · <em>faltam '+(p-v)+'</em>';else if(v>p)h+=' · '+(v-p)+' a mais';return{c:semSeco?'':(v!==p?' chg':'')+(v===0&&p>0?' zero':''),h};}
 function infoS(it,r){const v=sv(it.id),o=r?(r.seco[it.id]||{}):null,same=!o||((o.cx||0)===(v.cx||0)&&(o.un||0)===(v.un||0)),z=!tot(v);
   let h=same?'':'antes: '+cu(o);if(z)h+=(h?' · ':'')+'<em>zerado</em>';
   const fl=firstLot(it.id);if(fl){const d=daysTo(fl.exp);if(d<=SOON)h+=(h?' · ':'')+(d<0?'<em>'+cu(fl)+' vencido em '+dmy(fl.exp)+'</em>':'<em class="am">'+cu(fl)+' vence '+dmy(fl.exp)+'</em>');}
@@ -555,9 +555,9 @@ function gapHtml(){const g=gaps();if(!g.length)return'<p class="gapok">✓ Valid
   return`<details class="card gapc"><summary><h3>⚠️ ${g.length} ${g.length===1?'bebida':'bebidas'} com estoque sem validade</h3></summary><p class="note" style="margin-top:6px">O estoque seco tem mais do que os lotes cadastrados. Se essas unidades são de uma caixa que já estava cadastrada, toque em Juntar ao lote. Se é outra data, cadastre.</p>${g.map(x=>`<div class="hr" data-id="${esc(x.it.id)}"><div><b>${esc(dname(x.it))}</b><small>estoque ${esc(cu(sv(x.it.id)))} · sem validade: ${esc(q(x))}</small></div><div class="gapb">${firstLot(x.it.id)?`<button type="button" class="btn pri sm" data-act="gapjoin">Juntar ao lote ${esc(dmy(firstLot(x.it.id).exp))}</button>`:''}<button type="button" class="btn gh sm" data-act="gapfill">${firstLot(x.it.id)?'Outra data':'Cadastrar'}</button></div></div>`).join('')}</details>`;}
 function validadesHtml(){const b=lotBuckets(),open=lotOpen??!S.lots.length;let h='';
   {const lh=lotsHoje();if(lh.length)h+=`<section class="card" style="background:var(--hi);border-color:transparent"><h3>Lotes de hoje ainda fora do estoque</h3><p class="note">${esc(lh.map(l=>lname(l)+': '+cu(l)).join(' · '))}</p><button type="button" class="btn pri" data-act="sumhoje">Somar ${lh.length} ${lh.length===1?'lote':'lotes'} ao estoque seco</button> <button type="button" class="btn gh sm" data-act="sumnao">Já estão no estoque</button></section>`;}
-  if(open)h+=`<section class="card"><h3>Novo lote</h3><label class="fl">Bebida<select id="lit"><option value="">Escolha a bebida</option>${optHtml(lotF.item)}</select></label><div class="frow">${lstp('cx',lotF.cx,' data-lf')}${lstp('un',lotF.un,' data-lf')}</div><div class="seg" role="group" aria-label="Onde está" style="margin:0 0 14px;width:max-content"><button type="button" data-lu="seco" aria-pressed="${lotF.loc!=='gel'}">No estoque</button><button type="button" data-lu="gel" aria-pressed="${lotF.loc==='gel'}">Na geladeira</button></div><div class="fl">Vence em<div class="dwrap"><input id="lexpt" value="${lotF.exp?lotF.exp.slice(8,10)+'/'+lotF.exp.slice(5,7)+'/'+lotF.exp.slice(0,4):''}" inputmode="numeric" placeholder="digite dd/mm/aaaa" maxlength="10" autocomplete="off" aria-label="Data de vencimento"><div class="dsel">${dateSel()}</div></div></div>${lotF.loc==='gel'?'':`<label class="chk"><input type="checkbox" id="ladd"${lotF.add?' checked':''}> Somar ao estoque seco (bebida que acabou de chegar)</label>`}<button type="button" class="btn pri" data-act="lotadd">Adicionar lote</button><p class="err" id="lerr" hidden></p></section>`;
-  const all=S.lots,gel=S.lotLoc==='gel',nS=all.filter(l=>l.loc!=='gel').length,nG=all.length-nS;
-  if(all.length)h+=`<div class="locsw" role="tablist" aria-label="Onde estão os lotes"><button type="button" role="tab" class="ls-s" data-act="lotloc" data-v="seco" aria-selected="${!gel}">📦 Estoque seco <small>${nS}</small></button><button type="button" role="tab" class="ls-g" data-act="lotloc" data-v="gel" aria-selected="${gel}">🧊 Geladeira <small>${nG}</small></button></div><p class="note locnote">${gel?'Lotes que já foram para a geladeira (vieram da reposição). Saem sozinhos quando a geladeira é reposta.':'Lotes guardados no depósito. Sempre acompanham a quantidade do estoque seco.'}</p>`;
+  if(open)h+=`<section class="card"><h3>Novo lote</h3><label class="fl">Bebida<select id="lit"><option value="">Escolha a bebida</option>${optHtml(lotF.item)}</select></label><div class="frow">${lstp('cx',lotF.cx,' data-lf')}${lstp('un',lotF.un,' data-lf')}</div><div class="fl">Vence em<div class="dwrap"><input id="lexpt" value="${lotF.exp?lotF.exp.slice(8,10)+'/'+lotF.exp.slice(5,7)+'/'+lotF.exp.slice(0,4):''}" inputmode="numeric" placeholder="digite dd/mm/aaaa" maxlength="10" autocomplete="off" aria-label="Data de vencimento"><div class="dsel">${dateSel()}</div></div></div><label class="chk"><input type="checkbox" id="ladd"${lotF.add?' checked':''}> Somar ao estoque seco (bebida que acabou de chegar)</label><button type="button" class="btn pri" data-act="lotadd">Adicionar lote</button><p class="err" id="lerr" hidden></p></section>`;
+  const all=S.lots,gel=false;
+  if(false)h+=`<div class="locsw" role="tablist" aria-label="Onde estão os lotes"><button type="button" role="tab" class="ls-s" data-act="lotloc" data-v="seco" aria-selected="${!gel}">📦 Estoque seco <small>${nS}</small></button><button type="button" role="tab" class="ls-g" data-act="lotloc" data-v="gel" aria-selected="${gel}">🧊 Geladeira <small>${nG}</small></button></div><p class="note locnote">${gel?'Lotes que já foram para a geladeira (vieram da reposição). Saem sozinhos quando a geladeira é reposta.':'Lotes guardados no depósito. Sempre acompanham a quantidade do estoque seco.'}</p>`;
   if(!gel&&all.length)h+=gapHtml();
   S.lots=all.filter(l=>(l.loc==='gel')===gel);let lv='';try{lv=S.lots.length?lotSwitch()+'<div class="lots">'+(S.lotView==='cat'?lotsByCat():S.lotView==='ent'?lotsByEntry():lotsByExp(lotBuckets()))+'</div>':`<p class="empty">${gel?'Nenhum lote na geladeira agora.':'Nenhum lote no estoque seco.'}</p>`;}finally{S.lots=all;}
   h+=all.length?lv+'<div class="card" style="border:0;padding:0"><button type="button" class="btn gh sm" data-act="lotcopy">Copiar lista para o grupo</button></div>':'<p class="empty">Nenhum lote cadastrado ainda. Escolha a bebida, a quantidade e a data de vencimento.</p>';
@@ -592,7 +592,7 @@ function maisHtml(){return`${standalone()?'':'<section class="card"><h3>Instalar
 <section class="card"><h3>Histórico neste aparelho</h3>${histHtml()}</section>
 <details class="card" id="edc"${edOpen?' open':''}><summary><h3>Itens e padrão da geladeira</h3></summary><p class="note" style="margin-top:8px"><b>Padrão</b> é quanto cabe de cada bebida com a geladeira cheia. <b>un/cx</b> é quantas unidades vêm em cada caixa: a reposição rápida usa isso para abrir caixas do estoque seco.</p><button type="button" class="btn gh sm" data-act="partoday">Usar a geladeira de hoje como padrão</button><div id="edl">${edHtml()}</div><button type="button" class="btn gh sm" data-act="resetcat" style="margin-top:18px">Voltar à lista original</button></details>
 <section class="card"><h3>Começar de novo</h3><p class="note">A geladeira volta ao padrão e o estoque seco volta ao último fechamento.</p><button type="button" class="btn gh sm" data-act="newc">Recomeçar o fechamento</button></section>${rawCard()}
-<p class="foot">Versão 34 (14/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
+<p class="foot">Versão 35 (14/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
 function readMsg(){const box=$('#pres'),r=parseMsg($('#paste').value),hasC=r.nm||r.ns,hasL=r.lots&&r.lots.length;pending=null;
   if(!hasC&&!hasL){box.innerHTML='<p class="err">Não encontrei os números. Cole a mensagem inteira, a partir da linha “Estoque Molhado”, “Estoque Seco” ou “Validades”.</p>';return;}
   pending=r;const date=r.date||addD(S.draft.date,-1),parts=[];
@@ -607,7 +607,7 @@ function applyImport(r){const hasC=r.nm||r.ns,hasL=r.lots&&r.lots.length;snap();
     if(same){d.molhado={...d.molhado,...r.m};d.seco={...d.seco,...clone(r.s)};if(r.vazias!=null)d.vazias=r.vazias;d.saved=true;d.dirty=false;}
     else{d.seco=clone(e.seco);d.vazias=e.vazias;}
     msg=same?'Mensagem carregada':'Estoque seco começou a partir de '+ddmm(date);}
-  if(hasL)S.lots=r.lots;
+  if(hasL)S.lots=r.lots.filter(l=>l.loc!=='gel');
   pending=null;save();go(hasC?'seco':'validades');toast(msg,true);}
 
 /* Avisos rápidos, desfazer e confirmação */
@@ -748,7 +748,7 @@ const ACT={
   lotdate(b){const l=lotAt(b);if(l)editDate(l);},
   gapjoin(b){const id=b.closest('[data-id]').dataset.id,x=gaps().find(g=>g.it.id===id),l=firstLot(id);if(!x||!l)return;snap();l.un=(l.un||0)+x.n;carry(l,boxOf(x.it));save();render();toast(cu({cx:x.per?Math.floor(x.n/x.per):0,un:x.per?x.n%x.per:x.n})+' juntado ao lote '+dmy(l.exp),true);},
   gapfill(b){const id=b.closest('[data-id]').dataset.id,x=gaps().find(g=>g.it.id===id);if(!x)return;lotF.item=id;lotF.cx=x.per>0?Math.floor(x.n/x.per):0;lotF.un=x.per>0?x.n%x.per:x.n;lotF.exp='';lotF.loc='seco';lotF.add=false;lotOpen=true;render();scrollTo(0,0);const t=$('#lexpt');if(t)t.focus();toast('Coloque a data e toque em Adicionar lote');},
-  lotloc(b){S.lotLoc=b.dataset.v==='gel'?'gel':'seco';lotF.loc=S.lotLoc;save();render();},
+  
   lotcopy(){copyText(lotText(),'Lista de validades copiada');},
   lview(b){if(S.lotView===b.dataset.w)return;S.lotView=b.dataset.w;save();render();lotRefocus();},
   lvent(b){S.lotEnt=b.dataset.w;save();render();lotRefocus();},
