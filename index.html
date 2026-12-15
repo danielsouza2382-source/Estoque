@@ -132,6 +132,7 @@ h1{margin:0;font:700 38px/1.05 "Barlow Condensed",sans-serif}
 @keyframes spPop{0%{transform:scale(.4) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}@keyframes spChk{0%{transform:scale(0)}100%{transform:scale(1)}}@keyframes spUp{0%{transform:translateY(14px);opacity:0}100%{transform:none;opacity:.99}}}
 .gapok{margin:10px max(4vw,16px) 0;font-weight:600;color:var(--wa)}
 .gapc{background:var(--hi);border-color:transparent}
+.gapc .hr>.gapb{display:flex;flex:1 1 100%;flex-wrap:wrap;justify-content:flex-end;gap:8px}.gapb .btn{white-space:nowrap}.gapc .hr{flex-wrap:wrap}.gapc .hr>div:first-child{flex:1 1 180px}
 .gl{flex-basis:100%}
 .gl:empty{display:none}
 .gtog{display:inline-flex;gap:4px;align-items:center;min-height:32px;padding:0;border:0;background:none;color:var(--mut);font-size:14px}
@@ -245,7 +246,7 @@ const KEY='fechamento-estoque-v1',CUT=6,SOON=30; // antes das 6h ainda conta com
 
 /* Lista, padrão da geladeira (contagem de 28/11) e unidades por caixa */
 const DEF=[
- {id:'monster',nopar:true,label:'Monster 473ml',title:'Monster Energy 473ml',emoji:'⚡',section:'Monster & Coca 1,5l',mode:'un',per:0,pre:'Monster ',suf:'',items:[['mon-trad','Tradicional',6],['mon-tzero','Tradicional Zero',0],['mon-azero','Absolutely Zero',0],['mon-doc','The Doctor',0],['mon-mango','Mango Loco',1],['mon-rio','Rio Punch',0],['mon-peach','Ultra Peachy Keen',1],['mon-melon','Ultra Watermelon',2]]},
+ {id:'monster',nopar:true,lotPer:6,label:'Monster 473ml',title:'Monster Energy 473ml',emoji:'⚡',section:'Monster & Coca 1,5l',mode:'un',per:0,pre:'Monster ',suf:'',items:[['mon-trad','Tradicional',6],['mon-tzero','Tradicional Zero',0],['mon-azero','Absolutely Zero',0],['mon-doc','The Doctor',0],['mon-mango','Mango Loco',1],['mon-rio','Rio Punch',0],['mon-peach','Ultra Peachy Keen',1],['mon-melon','Ultra Watermelon',2]]},
  {id:'pet',label:'Coca 1,5l',title:'',emoji:'🥤',section:'Monster & Coca 1,5l',mode:'un',per:0,pre:'',suf:'',items:[['pet-coca','Coca Cola 1,5l',5],['pet-zero','Coca Zero 1,5l',1]]},
  {id:'latas',label:'Latas',title:'',emoji:'🥫',section:'Latas',mode:'cxun',per:12,pre:'',suf:' (lata)',items:[['lt-coca','Coca Cola',62],['lt-zero','Coca Zero',74],['lt-guar','Guaraná Antarctica',24],['lt-gzero','Guaraná Zero',25],['lt-fuva','Fanta Uva',12],['lt-flar','Fanta Laranja',12],['lt-spr','Sprite',11],['lt-sprz','Sprite Zero',0],['lt-sch','Schweppes Citrus',12],['lt-dvu','Del Valle de Uva',11,6],['lt-dvp','Del Valle de Pêssego',11,6]]},
  {id:'gc',label:'Garrafas e copos',title:'',emoji:'🧃',section:'Garrafas e copos',mode:'cxun',per:6,pre:'',suf:'',items:[['lt-agua','Água Mineral',7,12],['lt-gas','Água com Gás',7,12],['lt-itp','Ice Tea de Pêssego',6,6],['lt-itl','Ice Tea de Limão',6,6],['lt-gvita','Guaravita',38,24]]},
@@ -286,13 +287,14 @@ if(!S||!S.cat||!Array.isArray(S.cat.groups)||!Array.isArray(S.hist)){const cat=d
     for(const k of['label','title','emoji','section','mode','per','pre','suf'])if(g[k]===undefined)g[k]=dg[k];
     for(const it of g.items)if(it.per===undefined){const di=dg.items.find(x=>x.id===it.id);it.per=di?di.per:dg.per;}}
   if((S.v||1)<4){const mg=S.cat.groups.find(g=>g.id==='monster');if(mg)mg.nopar=true;S.v=4;}
-  if((S.v||1)<5){const G=S.cat.groups,gc=G.find(g=>g.id==='gc');if(gc){const mv5=[];for(const id of['lt-agua','lt-gas'])for(const g of G){if(g===gc)continue;const i=g.items.findIndex(x=>x.id===id);if(i>=0)mv5.push(g.items.splice(i,1)[0]);}gc.items.unshift(...mv5);}S.v=5;}})();
+  if((S.v||1)<5){const G=S.cat.groups,gc=G.find(g=>g.id==='gc');if(gc){const mv5=[];for(const id of['lt-agua','lt-gas'])for(const g of G){if(g===gc)continue;const i=g.items.findIndex(x=>x.id===id);if(i>=0)mv5.push(g.items.splice(i,1)[0]);}gc.items.unshift(...mv5);}S.v=5;}
+  if((S.v||1)<6){const mg=S.cat.groups.find(g=>g.id==='monster');if(mg&&!mg.lotPer)mg.lotPer=6;S.v=6;}})();
 const byDate=(a,b)=>a.date<b.date?1:a.date>b.date?-1:0;
 S.hist.sort(byDate);
 let sT=0;
 function flush(){if(!mem)return;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){mem=false;}}
 function save(){clearTimeout(sT);sT=setTimeout(flush,200);}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(sT);flush();}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(typeof flushSteps==='function')flushSteps();clearTimeout(sT);flush();}});
 
 const items=()=>S.cat.groups.flatMap(g=>g.items);
 const noPar=it=>{const g=S.cat.groups.find(x=>x.items.includes(it));return!!(g&&g.nopar);};
@@ -301,6 +303,7 @@ const byId=id=>items().find(i=>i.id===id)||null;
 const grpOf=id=>S.cat.groups.find(g=>g.items.some(i=>i.id===id));
 const dname=it=>{const g=grpOf(it.id);return g?g.pre+it.name+g.suf:it.name;};
 const perOf=it=>{const g=grpOf(it.id);return g&&g.mode==='cxun'?(it.per||0):0;};
+const boxOf=it=>{if(!it)return 0;const p=perOf(it);if(p)return p;const g=grpOf(it.id);return(g&&g.lotPer)||0;};
 const prevE=()=>S.hist.find(h=>h.date<S.draft.date)||null;
 const mv=id=>S.draft.molhado[id]??0;
 const sv=id=>S.draft.seco[id]||{cx:0,un:0};
@@ -335,7 +338,7 @@ const when=d=>d<0?'venceu há '+(-d)+(d===-1?' dia':' dias'):d===0?'vence hoje':
 const lotsSorted=()=>[...S.lots].sort((a,b)=>a.exp<b.exp?-1:a.exp>b.exp?1:lname(a).localeCompare(lname(b)));
 const firstLot=id=>lotsSorted().find(l=>l.item===id&&l.loc!=='gel')||null;
 const firstGel=id=>lotsSorted().find(l=>l.item===id&&l.loc==='gel')||null;
-function takeLots(id,n,loc,per){const out=[];let need=n;
+function takeLots(id,n,loc,per){const out=[];let need=n;per=boxOf(byId(id))||per;
   for(const l of lotsSorted().filter(x=>x.item===id&&(x.loc==='gel')===(loc==='gel'))){if(need<=0)break;const t=takeUnits(l,need,per);if(!t.moved)continue;l.cx=t.v.cx;l.un=t.v.un;need-=t.moved;out.push({exp:l.exp,n:t.moved});}
   S.lots=S.lots.filter(l=>(l.cx||0)+(l.un||0)>0);return out;}
 function addGel(id,exp,n){const l=S.lots.find(x=>x.item===id&&x.loc==='gel'&&x.exp===exp);if(l)l.un=(l.un||0)+n;else{const it=byId(id);S.lots.push({id:newId(),item:id,name:it?dname(it):'',cx:0,un:n,exp,loc:'gel',added:Date.now()});}}
@@ -429,7 +432,7 @@ function setVal(id,f,n){const d=S.draft;if(f==='m'){d.molhado[id]=n;trimGel(id);
 const pop=el=>{el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');};
 const lotUn=(l,per)=>(l.un||0)+(per>0?(l.cx||0)*per:0);
 /* O estoque manda: lotes nunca somam mais do que há no seco (e na geladeira) */
-function syncLots(){let ch=false;for(const it of items()){const id=it.id,per=perOf(it);
+function syncLots(){let ch=false;for(const it of items()){const id=it.id,per=boxOf(it);
     for(const l of S.lots)if(l.item===id&&per>0&&(l.un||0)>=per){carry(l,per);ch=true;}
     const sl=S.lots.filter(l=>l.item===id&&l.loc!=='gel');if(sl.length){const over=sl.reduce((a,l)=>a+lotUn(l,per),0)-unSeco(id);if(over>0){takeLots(id,over,'seco',per);ch=true;}}
     const gl=S.lots.filter(l=>l.item===id&&l.loc==='gel');if(gl.length){const over=gl.reduce((a,l)=>a+lotUn(l,per),0)-(S.draft.molhado[id]??0);if(over>0){takeLots(id,over,'gel',per);ch=true;}}}
@@ -439,7 +442,10 @@ function lotSeco(id,before){const it=byId(id);if(!it)return;const d=before-unSec
 function refreshVb(){const nb=S.lots.filter(l=>daysTo(l.exp)<=SOON).length,bd=$('#vbdg');if(bd){bd.textContent=nb;bd.hidden=!nb;}}
 const focBefore={};
 function step(b){const fld=b.closest('.st').querySelector('input').dataset.f,rid=b.closest('.it').dataset.id,bef=(fld==='cx'||fld==='un')?unSeco(rid):null;const inp=b.closest('.st').querySelector('input'),row=b.closest('.it');const n=Math.max(0,(parseInt(inp.value,10)||0)+(+b.dataset.d));
-  inp.value=n;setVal(row.dataset.id,inp.dataset.f,n);refreshRow(row);pop(inp);if(bef!=null){lotSeco(rid,bef);refreshRow(b.closest('.it'));}}
+  inp.value=n;setVal(row.dataset.id,inp.dataset.f,n);refreshRow(row);pop(inp);if(bef!=null){if(stepBef[rid]==null)stepBef[rid]=bef;clearTimeout(stepT[rid]);stepT[rid]=setTimeout(()=>flushStep(rid),1500);}}
+const stepBef={},stepT={};
+function flushStep(id){clearTimeout(stepT[id]);const b=stepBef[id];delete stepBef[id];delete stepT[id];if(b==null)return;lotSeco(id,b);const row=document.querySelector('#view .it[data-id="'+id+'"]');if(row&&row.querySelector('.nm small'))refreshRow(row);}
+const flushSteps=()=>Object.keys(stepBef).forEach(flushStep);
 
 /* Reposição rápida: completa a geladeira e tira do estoque seco */
 let repQ={},repS={},repG={},repO={},rFind='';
@@ -543,10 +549,10 @@ function lotsByEntry(){const idx=new Map(S.lots.map((l,i)=>[l,i]));
   return h;}
 function lotRefocus(){const s=$('#lvs');if(s){const y=s.getBoundingClientRect().top+scrollY;if(scrollY>y)scrollTo(0,y);}}
 /* Conferência: estoque seco × lotes de validade */
-function gaps(){const out=[];for(const it of items()){const per=perOf(it),st=unSeco(it.id),lt=S.lots.filter(l=>l.item===it.id&&l.loc!=='gel').reduce((a,l)=>a+lotUn(l,per),0);if(st>lt)out.push({it,n:st-lt,per});}return out;}
+function gaps(){const out=[];for(const it of items()){const per=boxOf(it),st=unSeco(it.id),lt=S.lots.filter(l=>l.item===it.id&&l.loc!=='gel').reduce((a,l)=>a+lotUn(l,per),0);if(st>lt)out.push({it,n:st-lt,per});}return out;}
 function gapHtml(){const g=gaps();if(!g.length)return'<p class="gapok">✓ Validades batem com o estoque seco</p>';
   const q=x=>x.per>0?cu({cx:Math.floor(x.n/x.per),un:x.n%x.per}):x.n+' un';
-  return`<details class="card gapc"><summary><h3>⚠️ ${g.length} ${g.length===1?'bebida':'bebidas'} com estoque sem validade</h3></summary><p class="note" style="margin-top:6px">O estoque seco tem mais do que os lotes cadastrados. Cadastre a validade do que falta.</p>${g.map(x=>`<div class="hr" data-id="${esc(x.it.id)}"><div><b>${esc(dname(x.it))}</b><small>estoque ${esc(cu(sv(x.it.id)))} · sem validade: ${esc(q(x))}</small></div><button type="button" class="btn gh sm" data-act="gapfill">Cadastrar</button></div>`).join('')}</details>`;}
+  return`<details class="card gapc"><summary><h3>⚠️ ${g.length} ${g.length===1?'bebida':'bebidas'} com estoque sem validade</h3></summary><p class="note" style="margin-top:6px">O estoque seco tem mais do que os lotes cadastrados. Se essas unidades são de uma caixa que já estava cadastrada, toque em Juntar ao lote. Se é outra data, cadastre.</p>${g.map(x=>`<div class="hr" data-id="${esc(x.it.id)}"><div><b>${esc(dname(x.it))}</b><small>estoque ${esc(cu(sv(x.it.id)))} · sem validade: ${esc(q(x))}</small></div><div class="gapb">${firstLot(x.it.id)?`<button type="button" class="btn pri sm" data-act="gapjoin">Juntar ao lote ${esc(dmy(firstLot(x.it.id).exp))}</button>`:''}<button type="button" class="btn gh sm" data-act="gapfill">${firstLot(x.it.id)?'Outra data':'Cadastrar'}</button></div></div>`).join('')}</details>`;}
 function validadesHtml(){const b=lotBuckets(),open=lotOpen??!S.lots.length;let h='';
   {const lh=lotsHoje();if(lh.length)h+=`<section class="card" style="background:var(--hi);border-color:transparent"><h3>Lotes de hoje ainda fora do estoque</h3><p class="note">${esc(lh.map(l=>lname(l)+': '+cu(l)).join(' · '))}</p><button type="button" class="btn pri" data-act="sumhoje">Somar ${lh.length} ${lh.length===1?'lote':'lotes'} ao estoque seco</button> <button type="button" class="btn gh sm" data-act="sumnao">Já estão no estoque</button></section>`;}
   if(open)h+=`<section class="card"><h3>Novo lote</h3><label class="fl">Bebida<select id="lit"><option value="">Escolha a bebida</option>${optHtml(lotF.item)}</select></label><div class="frow">${lstp('cx',lotF.cx,' data-lf')}${lstp('un',lotF.un,' data-lf')}</div><div class="seg" role="group" aria-label="Onde está" style="margin:0 0 14px;width:max-content"><button type="button" data-lu="seco" aria-pressed="${lotF.loc!=='gel'}">No estoque</button><button type="button" data-lu="gel" aria-pressed="${lotF.loc==='gel'}">Na geladeira</button></div><div class="fl">Vence em<div class="dwrap"><input id="lexpt" value="${lotF.exp?lotF.exp.slice(8,10)+'/'+lotF.exp.slice(5,7)+'/'+lotF.exp.slice(0,4):''}" inputmode="numeric" placeholder="digite dd/mm/aaaa" maxlength="10" autocomplete="off" aria-label="Data de vencimento"><div class="dsel">${dateSel()}</div></div></div>${lotF.loc==='gel'?'':`<label class="chk"><input type="checkbox" id="ladd"${lotF.add?' checked':''}> Somar ao estoque seco (bebida que acabou de chegar)</label>`}<button type="button" class="btn pri" data-act="lotadd">Adicionar lote</button><p class="err" id="lerr" hidden></p></section>`;
@@ -586,7 +592,7 @@ function maisHtml(){return`${standalone()?'':'<section class="card"><h3>Instalar
 <section class="card"><h3>Histórico neste aparelho</h3>${histHtml()}</section>
 <details class="card" id="edc"${edOpen?' open':''}><summary><h3>Itens e padrão da geladeira</h3></summary><p class="note" style="margin-top:8px"><b>Padrão</b> é quanto cabe de cada bebida com a geladeira cheia. <b>un/cx</b> é quantas unidades vêm em cada caixa: a reposição rápida usa isso para abrir caixas do estoque seco.</p><button type="button" class="btn gh sm" data-act="partoday">Usar a geladeira de hoje como padrão</button><div id="edl">${edHtml()}</div><button type="button" class="btn gh sm" data-act="resetcat" style="margin-top:18px">Voltar à lista original</button></details>
 <section class="card"><h3>Começar de novo</h3><p class="note">A geladeira volta ao padrão e o estoque seco volta ao último fechamento.</p><button type="button" class="btn gh sm" data-act="newc">Recomeçar o fechamento</button></section>${rawCard()}
-<p class="foot">Versão 33 (14/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
+<p class="foot">Versão 34 (14/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
 function readMsg(){const box=$('#pres'),r=parseMsg($('#paste').value),hasC=r.nm||r.ns,hasL=r.lots&&r.lots.length;pending=null;
   if(!hasC&&!hasL){box.innerHTML='<p class="err">Não encontrei os números. Cole a mensagem inteira, a partir da linha “Estoque Molhado”, “Estoque Seco” ou “Validades”.</p>';return;}
   pending=r;const date=r.date||addD(S.draft.date,-1),parts=[];
@@ -662,7 +668,7 @@ function render(){syncLots();const t=VIEWS[S.tab]?S.tab:'molhado';S.tab=t;docume
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'));
   const tc=getComputedStyle(document.body).getPropertyValue('--band').trim(),mt=$('meta[name=theme-color]');if(mt&&tc)mt.setAttribute('content',tc);
   sum();}
-function go(t){S.tab=t;save();render();scrollTo(0,0);}
+function go(t){flushSteps();S.tab=t;save();render();scrollTo(0,0);}
 function chDate(n){S.draft.date=addD(S.draft.date,n);S.draft.saved=false;save();render();}
 const histAt=b=>S.hist.find(h=>h.date===b.closest('.hr').dataset.date);
 const touch=()=>{S.draft.dirty=true;save();};
@@ -740,6 +746,7 @@ const ACT={
   sumhoje(){const lh=lotsHoje();if(!lh.length)return;snap();for(const l of lh){const v=sv(l.item);S.draft.seco[l.item]={cx:(v.cx||0)+(l.cx||0),un:(v.un||0)+(l.un||0)};l.summed=true;}S.draft.dirty=true;save();render();toast(lh.length+(lh.length===1?' lote somado':' lotes somados')+' ao estoque seco',true);},
   sumnao(){lotsHoje().forEach(l=>{l.summed=true;});save();render();},
   lotdate(b){const l=lotAt(b);if(l)editDate(l);},
+  gapjoin(b){const id=b.closest('[data-id]').dataset.id,x=gaps().find(g=>g.it.id===id),l=firstLot(id);if(!x||!l)return;snap();l.un=(l.un||0)+x.n;carry(l,boxOf(x.it));save();render();toast(cu({cx:x.per?Math.floor(x.n/x.per):0,un:x.per?x.n%x.per:x.n})+' juntado ao lote '+dmy(l.exp),true);},
   gapfill(b){const id=b.closest('[data-id]').dataset.id,x=gaps().find(g=>g.it.id===id);if(!x)return;lotF.item=id;lotF.cx=x.per>0?Math.floor(x.n/x.per):0;lotF.un=x.per>0?x.n%x.per:x.n;lotF.exp='';lotF.loc='seco';lotF.add=false;lotOpen=true;render();scrollTo(0,0);const t=$('#lexpt');if(t)t.focus();toast('Coloque a data e toque em Adicionar lote');},
   lotloc(b){S.lotLoc=b.dataset.v==='gel'?'gel':'seco';lotF.loc=S.lotLoc;save();render();},
   lotcopy(){copyText(lotText(),'Lista de validades copiada');},
@@ -753,7 +760,7 @@ document.addEventListener('click',e=>{const gt=e.target.closest('[data-gt],[data
   if(ds.tab)return go(ds.tab);
   if(ds.d)return step(b);
   if(ds.rd){const row=b.closest('.it'),id=row.dataset.id,k=ds.rk,c={...repGet(id)},inp=b.closest('.st').querySelector('input'),it=byId(id);c[k]=(c[k]||0)+(+ds.rd);if(k!=='un'||!(perOf(it)>0))c[k]=Math.max(0,c[k]);carry(c,perOf(it),k,+ds.rd);setRep(id,c.cx,c.un);setPair(row,'input[data-r]',repGet(id));refreshR(row);rSum();pop(inp);return;}
-  if(ds.ld){const n=+ds.ld,k=ds.k,inp=b.closest('.st').querySelector('input');if(b.hasAttribute('data-lf')){const fi=byId(lotF.item),pp=fi?perOf(fi):0;lotF[k]=(lotF[k]||0)+n;carry(lotF,pp,k,n);b.closest('.frow').querySelectorAll('input[data-lfi]').forEach(i=>{i.value=lotF[i.dataset.k];});}else{const l=lotAt(b);if(l){const li=byId(l.item),pp=li?perOf(li):0;l[k]=(l[k]||0)+n;carry(l,pp,k,n);setPair(b.closest('[data-lot]'),'input[data-lq]',l);save();if(syncLots()){render();toast('O lote não pode passar do que tem no estoque');}}}return;}
+  if(ds.ld){const n=+ds.ld,k=ds.k,inp=b.closest('.st').querySelector('input');if(b.hasAttribute('data-lf')){const fi=byId(lotF.item),pp=boxOf(fi);lotF[k]=(lotF[k]||0)+n;carry(lotF,pp,k,n);b.closest('.frow').querySelectorAll('input[data-lfi]').forEach(i=>{i.value=lotF[i.dataset.k];});}else{const l=lotAt(b);if(l){const li=byId(l.item),pp=boxOf(li);l[k]=(l[k]||0)+n;carry(l,pp,k,n);setPair(b.closest('[data-lot]'),'input[data-lq]',l);save();if(syncLots()){render();toast('O lote não pode passar do que tem no estoque');}}}return;}
   if(ds.lu){lotF.loc=ds.lu;{const c=document.querySelector('.chk');if(c)c.hidden=lotF.loc==='gel';}document.querySelectorAll('[data-lu]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.lu===lotF.loc));return;}
   const f=ACT[ds.act];if(f)f(b,e);});
 const V=$('#view');
@@ -782,8 +789,8 @@ V.addEventListener('change',e=>{const t=e.target;
 V.addEventListener('focusin',e=>{const t=e.target;if(t.matches('.st input[data-f=cx],.st input[data-f=un]')){const id=t.closest('.it').dataset.id;if(focBefore[id]==null)focBefore[id]=unSeco(id);}if(t.matches('.st input,.ep'))setTimeout(()=>{try{t.select();}catch(_){}},0);});
 V.addEventListener('focusout',e=>{const t=e.target;
   if(t.matches('input[data-r]')){const row=t.closest('.it'),id=row.dataset.id,it=byId(id),c={...repGet(id)};carry(c,perOf(it));setRep(id,c.cx,c.un);setPair(row,'input[data-r]',repGet(id));refreshR(row);rSum();}
-  else if(t.matches('input[data-lq]')){const l=lotAt(t);if(l){const li=byId(l.item);carry(l,li?perOf(li):0);setPair(t.closest('[data-lot]'),'input[data-lq]',l);save();}}
-  else if(t.matches('input[data-lfi]')){const fi=byId(lotF.item);carry(lotF,fi?perOf(fi):0);t.closest('.frow').querySelectorAll('input[data-lfi]').forEach(i=>{i.value=lotF[i.dataset.k];});}if(t.matches('input[data-lq]'))setTimeout(()=>{if(syncLots()){render();toast('O lote não pode passar do que tem no estoque');}},0);if(t.matches('.st input[data-f=cx],.st input[data-f=un]')){const row=t.closest('.it'),id=row.dataset.id;setTimeout(()=>{const nf=document.activeElement;if(nf&&nf.closest&&nf.closest('.it')===row)return;if(focBefore[id]!=null){lotSeco(id,focBefore[id]);delete focBefore[id];refreshRow(row);}},0);}if(t.value!=='')return;
+  else if(t.matches('input[data-lq]')){const l=lotAt(t);if(l){const li=byId(l.item);carry(l,boxOf(li));setPair(t.closest('[data-lot]'),'input[data-lq]',l);save();}}
+  else if(t.matches('input[data-lfi]')){const fi=byId(lotF.item);carry(lotF,boxOf(fi));t.closest('.frow').querySelectorAll('input[data-lfi]').forEach(i=>{i.value=lotF[i.dataset.k];});}if(t.matches('input[data-lq]'))setTimeout(()=>{if(syncLots()){render();toast('O lote não pode passar do que tem no estoque');}},0);if(t.matches('.st input[data-f=cx],.st input[data-f=un]')){const row=t.closest('.it'),id=row.dataset.id;setTimeout(()=>{const nf=document.activeElement;if(nf&&nf.closest&&nf.closest('.it')===row)return;if(focBefore[id]!=null){lotSeco(id,focBefore[id]);delete focBefore[id];refreshRow(row);}},0);}if(t.value!=='')return;
   if(t.matches('.st input,.ep'))t.value='0';});
 V.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.matches('.st input')){e.preventDefault();const all=[...V.querySelectorAll('.st input')].filter(x=>!x.closest('[hidden]')),nx=all[all.indexOf(t)+1];if(nx)nx.focus();else t.blur();}});
 
