@@ -152,7 +152,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='cozinha-v1', VERSAO='Versão 3 (15/12)';
+const KEY='cozinha-v1', VERSAO='Versão 4 (16/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -243,7 +243,7 @@ Matte Pêssego;fa
 Sorvete;fa
 Açaí;fa
 Brownie Original;n
-Bolo Monarca Cake;fa
+Bolo Monarca Cake;fa;;;;fatia
 Nutella;fa
 Leite;fa
 Leite Condensado;fa
@@ -362,13 +362,14 @@ Vinagre de Álcool;fa
 Alho em Pó;kg
 Orégano;kg
 Páprica;kg`}};
-function mkCats(spec){const cats=[];let c=null;spec.trim().split('\n').forEach(l=>{l=l.trim();if(!l)return;if(l[0]=='#'){c={id:uid(),name:l.slice(1).trim(),items:[]};cats.push(c);return}const [name,t='fa',u='',pk='',ua='']=l.split(';');c.items.push({id:uid(),name,t,u,pk,ua,min:0})});return cats}
+function mkCats(spec){const cats=[];let c=null;spec.trim().split('\n').forEach(l=>{l=l.trim();if(!l)return;if(l[0]=='#'){c={id:uid(),name:l.slice(1).trim(),items:[]};cats.push(c);return}const [name,t='fa',u='',pk='',ua='',sl='']=l.split(';');c.items.push({id:uid(),name,t,u,pk,ua,sl,min:0})});return cats}
 function seedList(id){const s=SEED[id];return {id,name:s.name,icon:s.icon,fmt:s.fmt,title:s.title||'',alert:!!s.alert,cats:mkCats(s.spec)}}
 const OPTS={inv:{nec:false,ab:false,desp:true},emb:{nec:false,ab:false,desp:false},mat:{nec:false,ab:false,desp:false},grill:{nec:true,ab:true,desp:true}};
 function fresh(){return {v:1,store:'Icaraí',cur:'inv',tab:'contar',order:['inv','emb','mat','grill'],lists:{inv:seedList('inv'),emb:seedList('emb'),mat:seedList('mat'),grill:seedList('grill')},opts:clone(OPTS),drafts:{},hist:[],fold:{}}}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.lists)S=fresh();
 S.fold=S.fold||{};S.opts=S.opts||clone(OPTS);
+(function(){const b=S.lists.inv&&S.lists.inv.cats.flatMap(c=>c.items).find(i=>norm(i.name)=='bolo monarca cake');if(b&&b.sl===undefined){b.sl='fatia';const fix=vals=>{const v=vals&&vals[b.id];if(!v)return;const m=String(v.obs||'').match(/^(\d+)\s*fatias?$/i);if(m){v.sl=+m[1];delete v.obs}if(v.lv&&!m)delete v.lv};Object.values(S.drafts||{}).forEach(d=>d&&fix(d.vals));S.hist.forEach(h=>fix(h.vals))}})();
 if(!S.lists.mat){S.lists.mat=seedList('mat');S.order.splice(2,0,'mat');S.opts.mat=clone(OPTS.mat);if(S.lists.emb.name=='Embalagens')S.lists.emb.name='Delivery'}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Sem espaço para salvar')}};
 let Q='',F='all';
@@ -390,12 +391,12 @@ function parseW(s){s=String(s??'').toLowerCase().trim();if(!s)return 0;const m=s
 function fmt(it,v){v=v||{};let s;
   if(it.t=='fa'){const f=+v.f||0,a=+v.a||0,u=it.u;
     if(!f&&!a)s='0';
-    else{s=`${f}${u?' '+pl(u,f):''} ${adj('fechad',u,f)}${f&&it.pk?' '+it.pk:''}`;if(a){const ua=it.ua;s+=` e ${a}${ua?' '+pl(ua,a):''} ${adj('abert',ua||u,a)}${v.lv?` (${v.lv})`:''}`}}}
+    else{s=`${f}${u?' '+pl(u,f):''} ${adj('fechad',u,f)}${f&&it.pk?' '+it.pk:''}`;if(a){const ua=it.ua;const pt=it.sl?(v.sl!==undefined&&v.sl!==''?` (${+v.sl} ${pl(it.sl,+v.sl)})`:''):(v.lv?` (${v.lv})`:'');s+=` e ${a}${ua?' '+pl(ua,a):''} ${adj('abert',ua||u,a)}${pt}`}}}
   else if(it.t=='n'){const n=+v.n||0;s=`${n}${it.u?' '+pl(it.u,n):''}`}
   else if(it.t=='kg'){const f=num(v.f),a=num(v.a),p=[];if(f)p.push(Wt(f)+' fechado');if(a)p.push(Wt(a)+' aberto');s=p.join(' e ')||'0'}
   else s=(v.t||'').trim()||'—';
   if(v.obs)s+=` (${v.obs})`;return s}
-function short(it,v){v=v||{};if(it.t=='fa'){const f=+v.f||0,a=+v.a||0;return a?`${f} + ${a} ab.${v.lv?' '+v.lv:''}`:`${f}`}if(it.t=='n')return String(+v.n||0);if(it.t=='kg')return Wt(num(v.f)+num(v.a));return (v.t||'—').slice(0,24)}
+function short(it,v){v=v||{};if(it.t=='fa'){const f=+v.f||0,a=+v.a||0;return a?`${f} + ${a} ab.${it.sl?(v.sl!==undefined&&v.sl!==''?` (${+v.sl} ${pl(it.sl,+v.sl)})`:''):(v.lv?' '+v.lv:'')}`:`${f}`}if(it.t=='n')return String(+v.n||0);if(it.t=='kg')return Wt(num(v.f)+num(v.a));return (v.t||'—').slice(0,24)}
 function base(it,v){v=v||{};return it.t=='fa'?+v.f||0:it.t=='n'?+v.n||0:it.t=='kg'?num(v.f)+num(v.a):null}
 function isEmpty(it,v){v=v||{};if(it.t=='txt')return /acab|falt|zerad|nao tem|sem /.test(norm(v.t));if(it.t=='n')return !(+v.n);return !(num(v.f)||num(v.a))}
 function status(it,v){v=v||{};if(isEmpty(it,v))return 'zero';const b=base(it,v);if(it.min>0&&b!=null&&b<it.min)return 'low';if((it.t=='fa'||it.t=='kg')&&!num(v.f)&&num(v.a))return 'last';return ''}
@@ -458,7 +459,7 @@ function rowHtml(it,prev){prev=prev===undefined?prevOf(S.cur,D().date):prev;cons
   else if(it.min)em=`mínimo: ${it.min}`;
   let c='';
   const stp=(k,lbl,val,cls='')=>`<div class="stp">${lbl?`<span class="sl">${lbl}</span>`:''}<button data-act="dec" data-k="${k}">−</button><input data-k="${k}" class="${cls}" inputmode="${cls?'decimal':'numeric'}" ${cls?'':'type="number" min="0"'} value="${esc(val)}"><button data-act="inc" data-k="${k}">+</button></div>`;
-  if(it.t=='fa'){c=stp('f','Fech.',v.f??'')+stp('a','Ab.',v.a??'');if(+v.a)c+=`<button class="lv ${v.lv?'set':''}" data-act="lv">${v.lv?esc(v.lv):'nível ▾'}</button>`}
+  if(it.t=='fa'){c=stp('f','Fech.',v.f??'')+stp('a','Ab.',v.a??'');if(+v.a)c+=it.sl?stp('sl',pl(it.sl,2),v.sl??''):`<button class="lv ${v.lv?'set':''}" data-act="lv">${v.lv?esc(v.lv):'nível ▾'}</button>`}
   else if(it.t=='n')c=stp('n',it.u?pl(it.u,2):'Qtd.',v.n??'');
   else if(it.t=='kg')c=stp('f','Fech.',v.fr??(num(v.f)?Wt(v.f):''),'w')+stp('a','Ab.',v.ar??(num(v.a)?Wt(v.a):''),'w');
   else c=`<div class="txw"><input data-k="t" value="${esc(v.t||'')}" placeholder="ex.: 1 meio pote"><button class="chip" data-act="txq" data-v="acabou">acabou</button><button class="chip" data-act="txq" data-v="pouco">pouco</button></div>`;
@@ -522,6 +523,7 @@ function itemSheet(id,catId){const l=L();const ex=id?findItem(id):null;const it=
   <label class="f">Como contar</label><select class="tx" id="et">${[['fa','Fechado + aberto'],['n','Número (unidades, porções)'],['kg','Peso (kg / g)'],['txt','Texto livre']].map(([k,t])=>`<option value="${k}" ${it.t==k?'selected':''}>${t}</option>`).join('')}</select>
   <label class="f">Unidade (opcional)</label><input class="tx" id="eu" value="${esc(it.u||'')}" placeholder="ex.: pacote, caixa, saco, bandeja">
   <label class="f">Unidade do aberto, se for diferente (opcional)</label><input class="tx" id="eua" value="${esc(it.ua||'')}" placeholder="ex.: pct">
+  <label class="f">Contar o aberto em (opcional, troca o "nível")</label><input class="tx" id="esl" value="${esc(it.sl||'')}" placeholder="ex.: fatia">
   <label class="f">Complemento do fechado (opcional)</label><input class="tx" id="epk" value="${esc(it.pk||'')}" placeholder="ex.: com 1000un">
   <label class="f">Mínimo para pedir</label><input class="tx" id="emin" inputmode="decimal" value="${it.min||''}" placeholder="0 = sem mínimo">
   <button class="btn pri full" style="margin-top:12px" data-act="itemsave" data-id="${id||''}">Salvar</button>
@@ -538,7 +540,7 @@ function parseVal(it,s){const v={};let raw=s.trim();const par=[...raw.matchAll(/
   if(it.t=='fa'){const r2=raw.replace(/\d+([.,]\d+)?\s*(kg|g|ml|l|un)\b/gi,' ');const W='[a-zçãõáéíóúâêô.]+';const mf=r2.match(new RegExp(`(\\d+)\\s*(${W}\\s*)?fechad`,'i')),ma=r2.match(new RegExp(`(\\d+)\\s*(${W}\\s*)?abert`,'i'));
     if(/acab|zerad/.test(n)){v.f=0;v.a=0}
     else{let mb=ma||r2.match(/abert\w*\s+(\d+)/i);const mu=!mb&&r2.match(/(\d+)\s*em uso/i);if(mu){mb=mu;if(!lvl)lvl='em uso'}v.f=mf?+mf[1]:0;v.a=mb?+mb[1]:0;if(!mf&&!mb){const m=raw.match(/\d+/);if(m)v.f=+m[0]}}
-    if(lvl&&v.a)v.lv=lvl.toLowerCase();else if(lvl)others.unshift(lvl)}
+    if(lvl&&v.a)v.lv=lvl.toLowerCase();else if(lvl)others.unshift(lvl);if(it.sl){const re=new RegExp('^(\\d+)\\s*'+it.sl.slice(0,4),'i');const i=others.findIndex(o=>re.test(norm(o)));if(i>=0){v.sl=+others[i].match(/\d+/)[0];others.splice(i,1)}delete v.lv}}
   else if(it.t=='n'){const m=raw.match(/\d+/);v.n=m?+m[0]:0}
   else if(it.t=='kg'){raw.split(/\se\s/i).forEach(seg=>{const w=parseW(seg);if(!w)return;const k=/abert/i.test(seg)?'a':/fechad/i.test(seg)?'f':/uso/i.test(lvl||'')?'a':'f';v[k]=(v[k]||0)+w});if(lvl&&!/uso/i.test(lvl))others.unshift(lvl)}
   else v.t=s.trim();
@@ -625,7 +627,7 @@ const ACT={
     if(id){const r=findItem(id);it=r.it;if(r.c.id!=cid){r.c.items.splice(r.c.items.indexOf(it),1);L().cats.find(c=>c.id==cid).items.push(it)}}
     else{it={id:uid(),min:0};L().cats.find(c=>c.id==cid).items.push(it)}
     const nt=$('#et').value;if(id&&it.t!=nt){delete D().vals[it.id]}
-    Object.assign(it,{name:nm,t:nt,u:$('#eu').value.trim(),pk:$('#epk').value.trim(),ua:$('#eua').value.trim(),min:num($('#emin').value)});save();closeSheet();render()},
+    Object.assign(it,{name:nm,t:nt,u:$('#eu').value.trim(),pk:$('#epk').value.trim(),ua:$('#eua').value.trim(),sl:$('#esl').value.trim(),min:num($('#emin').value)});save();closeSheet();render()},
   itemmove(b){const {it,c}=findItem(b.dataset.id);const i=c.items.indexOf(it),j=i+(+b.dataset.d);if(j<0||j>=c.items.length)return;c.items.splice(i,1);c.items.splice(j,0,it);save();render();toast('Movido')},
   itemdel(b){if(!confirm('Excluir este item?'))return;const {it,c}=findItem(b.dataset.id);c.items.splice(c.items.indexOf(it),1);save();closeSheet();render()},
   catedit(b){catSheet(b.closest('.cat').dataset.cat)},catnew(){catSheet(null)},
@@ -640,7 +642,7 @@ const ACT={
 function step(b,d){const id=b.closest('.it').dataset.id;const k=b.dataset.k;const {it}=findItem(id);const v=V(id);
   if(it.t=='kg'){const cur=num(v[k]);const inc=cur<1?.1:.5;v[k]=Math.max(0,Math.round((cur+d*inc)*1000)/1000);delete v[k+'r']}
   else v[k]=Math.max(0,(+v[k]||0)+d);
-  if(k=='a'&&!+v.a)delete v.lv;v.ok=true;save();refreshRow(id);if(navigator.vibrate)navigator.vibrate(8)}
+  if(k=='a'&&!+v.a){delete v.lv;delete v.sl}v.ok=true;save();refreshRow(id);if(navigator.vibrate)navigator.vibrate(8)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.tagName=='INPUT'&&b.type=='checkbox'){ACT[b.dataset.act]?.(b);return}e.preventDefault();ACT[b.dataset.act]?.(b)});
 document.addEventListener('input',e=>{const t=e.target;if(t.id=='q'){Q=t.value;const pos=t.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos);return}
   if(t.id=='store'){S.store=t.value.trim()||'Icaraí';save();$('#sub').textContent=`${L().icon} ${L().name} · ${S.store}`;return}
