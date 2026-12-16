@@ -442,7 +442,7 @@ function vAjustes(){const l=L();let h=`<div class="card"><h2>⚙️ Geral</h2><l
     h+=c.items.map(it=>`<div class="li" data-id="${it.id}"><div class="t">${esc(it.name)}<small>${({fa:'fechado + aberto',n:'número',kg:'peso',txt:'texto livre'})[it.t]}${it.u?' · '+esc(it.u):''}${it.min?' · mín. '+it.min:''}</small></div><button class="btn sm" data-act="itemedit">Editar</button></div>`).join('')});
   h+=`<button class="btn full" style="margin-top:10px" data-act="catnew">+ Nova categoria</button></div>`;
   h+=`<div class="card"><h2>💾 Cópia de segurança</h2><p class="muted" style="margin:0 0 8px">Para passar tudo para outro aparelho.</p><div class="row"><button class="btn" data-act="bkcopy">Copiar backup</button><button class="btn" data-act="bkrest">Restaurar backup</button></div></div>`;
-  h+=`<div class="card"><h2>🔗 Outros</h2><div class="row"><a class="btn" href="../" style="text-decoration:none">🧊 App de bebidas</a><button class="btn red" data-act="resetlist">Restaurar itens de ${esc(l.name)}</button></div><p class="muted" style="margin:10px 0 0">${VERSAO}</p></div>`;
+  h+=`<div class="card"><h2>🔗 Outros</h2><div class="row"><button class="btn red" data-act="resetlist">Restaurar itens de ${esc(l.name)}</button></div><p class="muted" style="margin:10px 0 0">${VERSAO}</p></div>`;
   return h}
 
 /* ---------- folhas ---------- */
