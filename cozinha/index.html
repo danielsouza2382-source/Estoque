@@ -25,8 +25,10 @@ header{position:sticky;top:0;z-index:20;background:var(--y);padding:calc(env(saf
 .top h1{margin:0;font-size:21px;font-weight:900;letter-spacing:-.4px;flex:1;min-width:0}
 .top h1 small{display:block;font-size:12px;font-weight:700;opacity:.75;letter-spacing:0}
 .gear{border:2px solid var(--ink);background:#fff;border-radius:12px;width:42px;height:42px;font-size:19px;flex:none}
-.seg{display:flex;gap:6px;max-width:900px;margin:10px auto 0;overflow-x:auto;scrollbar-width:none}
-.seg button{flex:1;min-width:max-content;border:2px solid var(--ink);background:#fff;border-radius:999px;padding:7px 12px;font-weight:800;font-size:14px;white-space:nowrap}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:900px;margin:10px auto 0}
+.seg button{border:2px solid var(--ink);background:#fff;border-radius:14px;padding:4px 2px;font-weight:800;font-size:12.5px;white-space:nowrap;display:flex;flex-direction:column;align-items:center;line-height:1.25;min-width:0;overflow:hidden}
+.seg button i{font-style:normal;font-size:17px}
+@media (min-width:600px){.seg button{flex-direction:row;justify-content:center;gap:6px;border-radius:999px;padding:7px 10px;font-size:14px}}
 .seg button.on{background:var(--ink);color:var(--y)}
 main{max-width:900px;margin:0 auto;padding:12px 12px calc(96px + env(safe-area-inset-bottom))}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:2px solid var(--ink);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
@@ -137,7 +139,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <body>
 <div id="splash" onclick="this.remove()">
   <svg viewBox="-260 -380 520 700"><g class="hat"><circle cx="-150" cy="-120" r="140"/><circle cx="0" cy="-200" r="170"/><circle cx="150" cy="-120" r="140"/><rect x="-220" y="-120" width="440" height="230"/><rect x="-200" y="140" width="400" height="150" rx="24"/><g fill="#ffd21f"><rect x="-104" y="-40" width="28" height="130" rx="14"/><rect x="-4" y="-40" width="28" height="130" rx="14"/><rect x="96" y="-40" width="28" height="130" rx="14"/></g></g><g class="badge"><circle cx="170" cy="230" r="178" fill="#ffd21f"/><circle cx="170" cy="230" r="154" fill="#121212"/><circle cx="170" cy="230" r="150" fill="#fff"/><path class="tick" d="M100 234 L152 286 L246 178" fill="none" stroke="#121212" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
-  <h2>Cozinha</h2><p>inventário · embalagens · grill</p>
+  <h2>Cozinha</h2><p>inventário · delivery · embalagens · grill</p>
 </div>
 <header>
   <div class="top"><h1 id="ttl">Estoque da Cozinha<small id="sub"></small></h1><button class="gear" data-act="tab" data-tab="ajustes" aria-label="Ajustes">⚙️</button></div>
@@ -150,7 +152,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='cozinha-v1', VERSAO='Versão 2 (15/12)';
+const KEY='cozinha-v1', VERSAO='Versão 3 (15/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -256,7 +258,7 @@ Doce de leite;n
 Belga;n
 Oreo;n
 Ninho;n`},
-emb:{name:'Embalagens',icon:'📦',fmt:'emb',spec:`
+emb:{name:'Delivery',icon:'📦',fmt:'emb',spec:`
 # Monarca
 Sacola Delivery;fa;pacote
 Cx de Hambúrguer;fa
@@ -274,6 +276,61 @@ Divisória Grande;fa
 Sacola Delivery;fa;;com 250 un
 Cx de Fritas;fa
 Papel Acoplado;fa;;com 500 un`},
+mat:{name:'Embalagens',icon:'🧻',fmt:'emb2',alert:true,spec:`
+# Monarca Grill
+Pote 250ml (c/24);fa;cx;;pct
+Garfo descartável (c/50);fa
+Faca descartável (c/50);fa
+# Salão
+Garfinho Monarca (c/50);fa
+Guardanapo salão;fa;caixa
+Canudo (c/ 500 un);fa
+Canudo milkshake (c/100 un);fa
+Sacola de bebidas;fa
+Bobina de impressora;fa;caixa
+Grampo;fa
+Saquinho de troco;fa
+Perfex;fa
+# Cozinha
+Colherzinha de maionese;txt
+Embalagem de Brownie 2.0 (c/24);fa
+Etiqueta validade;n;un
+Papel acoplado lanche;fa
+Pote de adicional (75ml);fa
+Tampa de pote adicional;fa
+Garrafinha de Pink;n;und
+Touca descartável;fa
+Papel interfolha;n;pacote
+Papel filme;fa
+Bobina de hortifruti;fa
+Perfex;fa
+Guardanapo sachê;fa
+Pote de maionese;fa
+# Açaí e milkshake
+Copo Monarca;n
+Copo de açaí 300ml;n
+Copo de açaí 440ml;n
+Copo de açaí 500ml;n
+Tampa de 300ml (açaí e milkshake);fa
+Tampa de 440ml e 500ml (açaí);fa
+Colher descartável;n
+# Produtos de limpeza
+Álcool líquido;fa
+Detergente;fa
+CIF Hortifruti;fa
+CIF Desengordurante;fa
+CIF Desincrustante;fa
+CIF Desinfetante;fa
+Omo Desinfetante;fa
+Papel higiênico;n;un
+Papel toalha bobina;n;un
+Espuma de limpeza;n;un
+Sabonete antisséptico (cozinha);n;un
+Esponja;n
+Esponja de aço;n;un
+Pano de chão;n;un
+Saco de lixo 100l;fa
+Saco de lixo 200l;fa`},
 grill:{name:'Grill',icon:'🔥',fmt:'grill',title:'Monarca Grill',spec:`
 # Grãos e farinhas
 Arroz;kg
@@ -305,13 +362,14 @@ Vinagre de Álcool;fa
 Alho em Pó;kg
 Orégano;kg
 Páprica;kg`}};
-function mkCats(spec){const cats=[];let c=null;spec.trim().split('\n').forEach(l=>{l=l.trim();if(!l)return;if(l[0]=='#'){c={id:uid(),name:l.slice(1).trim(),items:[]};cats.push(c);return}const [name,t='fa',u='',pk='']=l.split(';');c.items.push({id:uid(),name,t,u,pk,min:0})});return cats}
-function seedList(id){const s=SEED[id];return {id,name:s.name,icon:s.icon,fmt:s.fmt,title:s.title||'',cats:mkCats(s.spec)}}
-const OPTS={inv:{nec:false,ab:false,desp:true},emb:{nec:false,ab:false,desp:false},grill:{nec:true,ab:true,desp:true}};
-function fresh(){return {v:1,store:'Icaraí',cur:'inv',tab:'contar',order:['inv','emb','grill'],lists:{inv:seedList('inv'),emb:seedList('emb'),grill:seedList('grill')},opts:clone(OPTS),drafts:{},hist:[],fold:{}}}
+function mkCats(spec){const cats=[];let c=null;spec.trim().split('\n').forEach(l=>{l=l.trim();if(!l)return;if(l[0]=='#'){c={id:uid(),name:l.slice(1).trim(),items:[]};cats.push(c);return}const [name,t='fa',u='',pk='',ua='']=l.split(';');c.items.push({id:uid(),name,t,u,pk,ua,min:0})});return cats}
+function seedList(id){const s=SEED[id];return {id,name:s.name,icon:s.icon,fmt:s.fmt,title:s.title||'',alert:!!s.alert,cats:mkCats(s.spec)}}
+const OPTS={inv:{nec:false,ab:false,desp:true},emb:{nec:false,ab:false,desp:false},mat:{nec:false,ab:false,desp:false},grill:{nec:true,ab:true,desp:true}};
+function fresh(){return {v:1,store:'Icaraí',cur:'inv',tab:'contar',order:['inv','emb','mat','grill'],lists:{inv:seedList('inv'),emb:seedList('emb'),mat:seedList('mat'),grill:seedList('grill')},opts:clone(OPTS),drafts:{},hist:[],fold:{}}}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.lists)S=fresh();
 S.fold=S.fold||{};S.opts=S.opts||clone(OPTS);
+if(!S.lists.mat){S.lists.mat=seedList('mat');S.order.splice(2,0,'mat');S.opts.mat=clone(OPTS.mat);if(S.lists.emb.name=='Embalagens')S.lists.emb.name='Delivery'}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Sem espaço para salvar')}};
 let Q='',F='all';
 
@@ -325,14 +383,14 @@ function wd(s){const [y,m,d]=s.split('-').map(Number);return DIAS[new Date(y,m-1
 
 /* ---------- textos ---------- */
 const fem=u=>/(a|cx|ção|gem)$/i.test(u||'');
-function pl(w,n){if(!w||n==0||n==1)return w;if(/ão$/.test(w))return w.replace(/ão$/,'ões');if(/s$/i.test(w))return w;return w+'s'}
+function pl(w,n){if(!w||n==0||n==1||/^(un|und|uns|kg|g|ml|l)$/i.test(w))return w;if(/ão$/.test(w))return w.replace(/ão$/,'ões');if(/s$/i.test(w))return w;return w+'s'}
 const adj=(b,u,n)=>b+(fem(u)?'a':'o')+(n>1?'s':'');
 function Wt(x){x=+x||0;if(x<1)return Math.round(x*1000)+'g';return String(Math.round(x*1000)/1000).replace('.',',')+'kg'}
 function parseW(s){s=String(s??'').toLowerCase().trim();if(!s)return 0;const m=s.match(/([\d.,]+)\s*(kg|g)?/);if(!m)return 0;let v=num(m[1]);if(m[2]=='g'||(!m[2]&&v>=50)||(m[2]=='kg'&&v>=100))v=v/1000;return v}
 function fmt(it,v){v=v||{};let s;
   if(it.t=='fa'){const f=+v.f||0,a=+v.a||0,u=it.u;
     if(!f&&!a)s='0';
-    else{s=`${f}${u?' '+pl(u,f):''} ${adj('fechad',u,f)}${f&&it.pk?' '+it.pk:''}`;if(a)s+=` e ${a} ${adj('abert',u,a)}${v.lv?` (${v.lv})`:''}`}}
+    else{s=`${f}${u?' '+pl(u,f):''} ${adj('fechad',u,f)}${f&&it.pk?' '+it.pk:''}`;if(a){const ua=it.ua;s+=` e ${a}${ua?' '+pl(ua,a):''} ${adj('abert',ua||u,a)}${v.lv?` (${v.lv})`:''}`}}}
   else if(it.t=='n'){const n=+v.n||0;s=`${n}${it.u?' '+pl(it.u,n):''}`}
   else if(it.t=='kg'){const f=num(v.f),a=num(v.a),p=[];if(f)p.push(Wt(f)+' fechado');if(a)p.push(Wt(a)+' aberto');s=p.join(' e ')||'0'}
   else s=(v.t||'').trim()||'—';
@@ -358,6 +416,7 @@ function reason(f){const {it,v,st}=f;if(st=='low')return `${short(it,v)} · mín
 /* ---------- mensagem ---------- */
 function message(id=S.cur,d=D(id),opts=S.opts[id]){const l=S.lists[id];const [Y,M,Dd]=d.date.split('-');const out=[];const val=it=>fmt(it,d.vals[it.id]);
   if(l.fmt=='emb'){out.push(`*Embalagens Delivery - Unidade ${S.store}*`,'',`*DATA: ${Dd}/${M}/${Y.slice(2)}*`,'');l.cats.filter(c=>c.items.length).forEach(c=>{out.push(`_*× ${c.name.toUpperCase()} ×*_`,'');c.items.forEach(it=>out.push(`${it.name}: ${val(it)}`,''))})}
+  else if(l.fmt=='emb2'){const al=it=>{const v=d.vals[it.id]||{};return l.alert&&(v.ped||status(it,v)=='low')?' 🚨🚨🚨':''};out.push(`Inventário ${l.title||l.name}: dia ${Dd}/${M}/${Y.slice(2)}`,'');l.cats.filter(c=>c.items.length).forEach(c=>{out.push(`_*× ${c.name.toUpperCase()} ×*_`,'');c.items.forEach(it=>out.push(`- ${it.name}: ${val(it)}${al(it)}`));out.push('')})}
   else if(l.fmt=='inv'){out.push('*INVENTARIO*',`Loja: ${S.store}`,`Inventário dia: ${Dd}/${M}/${Y}`,'');l.cats.filter(c=>c.items.length).forEach(c=>{out.push(`*${c.name.toUpperCase()}*`);c.items.forEach(it=>out.push(`${it.name}: ${val(it)}`));out.push('')})}
   else{out.push(`Inventário ${l.title||l.name} - dia ${Dd}/${M}/${Y}`,'');l.cats.forEach(c=>{c.items.forEach(it=>out.push(`* ${it.name}: ${val(it)}`));out.push('')})}
   if(opts.nec){const fl=faltas(id);out.push('*♦️🚨NECESSÁRIO*');fl.length?fl.forEach(f=>out.push(`• ${f.it.name} (${reason(f)})`)):out.push('• nada');out.push('')}
@@ -373,7 +432,7 @@ function pedidoMsg(id=S.cur){const l=S.lists[id],d=D(id),fl=faltas(id);const out
 /* ---------- desenho ---------- */
 function render(){
   const l=L();$('#sub').textContent=`${l.icon} ${l.name} · ${S.store}`;
-  $('#seg').innerHTML=S.order.map(id=>{const x=S.lists[id];return `<button data-act="list" data-id="${id}" class="${id==S.cur?'on':''}">${x.icon} ${esc(x.name)}</button>`}).join('');
+  $('#seg').innerHTML=S.order.map(id=>{const x=S.lists[id];return `<button data-act="list" data-id="${id}" class="${id==S.cur?'on':''}"><i>${x.icon}</i>${esc(x.name)}</button>`}).join('');
   const nf=faltas().filter(f=>f.st!='last').length,pd=D().desp.length;
   const T=[['contar','📝','Contar'],['falta','🛒','Falta',nf],['perdas','🗑️','Perdas',pd],['enviar','📤','Enviar'],['hist','🕘','Histórico']];
   $('#nav').innerHTML=T.map(([k,i,t,b])=>`<button data-act="tab" data-tab="${k}" class="${S.tab==k?'on':''}"><i>${i}</i>${t}${b?`<span class="bdg">${b}</span>`:''}</button>`).join('');
@@ -462,6 +521,7 @@ function itemSheet(id,catId){const l=L();const ex=id?findItem(id):null;const it=
   <label class="f">Categoria</label><select class="tx" id="ecat">${l.cats.map(c=>`<option value="${c.id}" ${c.id==cid?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
   <label class="f">Como contar</label><select class="tx" id="et">${[['fa','Fechado + aberto'],['n','Número (unidades, porções)'],['kg','Peso (kg / g)'],['txt','Texto livre']].map(([k,t])=>`<option value="${k}" ${it.t==k?'selected':''}>${t}</option>`).join('')}</select>
   <label class="f">Unidade (opcional)</label><input class="tx" id="eu" value="${esc(it.u||'')}" placeholder="ex.: pacote, caixa, saco, bandeja">
+  <label class="f">Unidade do aberto, se for diferente (opcional)</label><input class="tx" id="eua" value="${esc(it.ua||'')}" placeholder="ex.: pct">
   <label class="f">Complemento do fechado (opcional)</label><input class="tx" id="epk" value="${esc(it.pk||'')}" placeholder="ex.: com 1000un">
   <label class="f">Mínimo para pedir</label><input class="tx" id="emin" inputmode="decimal" value="${it.min||''}" placeholder="0 = sem mínimo">
   <button class="btn pri full" style="margin-top:12px" data-act="itemsave" data-id="${id||''}">Salvar</button>
@@ -474,17 +534,17 @@ function histSheet(hid){const x=S.hist.find(h=>h.id==hid);const l=S.lists[x.list
 /* ---------- importar mensagem do grupo ---------- */
 function guessType(s){const n=norm(s);if(/fechad|abert/.test(n))return /\d\s*(kg|g)\b/.test(s.toLowerCase())?'kg':'fa';if(/^\d+([.,]\d+)?\s*(kg|g)\b/i.test(s.trim()))return 'kg';if(/^\d+(\s+[a-zçãõáéíóú]+)?$/i.test(s.trim()))return 'n';return 'txt'}
 function parseVal(it,s){const v={};let raw=s.trim();const par=[...raw.matchAll(/\(([^)]*)\)/g)].map(m=>m[1].trim());raw=raw.replace(/\([^)]*\)/g,' ').trim();const n=norm(raw);
-  const lvl=par.find(p=>/^(cheio|cheia|metade|final|em uso|no uso)$/i.test(p));const others=par.filter(p=>p!==lvl);
+  let lvl=par.find(p=>/^(cheio|cheia|metade|meio|meia|final|em uso|no uso)$/i.test(p));const others=par.filter(p=>p!==lvl);if(lvl&&/^mei[oa]$/i.test(lvl))lvl='metade';
   if(it.t=='fa'){const r2=raw.replace(/\d+([.,]\d+)?\s*(kg|g|ml|l|un)\b/gi,' ');const W='[a-zçãõáéíóúâêô.]+';const mf=r2.match(new RegExp(`(\\d+)\\s*(${W}\\s*)?fechad`,'i')),ma=r2.match(new RegExp(`(\\d+)\\s*(${W}\\s*)?abert`,'i'));
     if(/acab|zerad/.test(n)){v.f=0;v.a=0}
-    else{const mb=ma||r2.match(/abert\w*\s+(\d+)/i);v.f=mf?+mf[1]:0;v.a=mb?+mb[1]:0;if(!mf&&!mb){const m=raw.match(/\d+/);if(m)v.f=+m[0]}}
+    else{let mb=ma||r2.match(/abert\w*\s+(\d+)/i);const mu=!mb&&r2.match(/(\d+)\s*em uso/i);if(mu){mb=mu;if(!lvl)lvl='em uso'}v.f=mf?+mf[1]:0;v.a=mb?+mb[1]:0;if(!mf&&!mb){const m=raw.match(/\d+/);if(m)v.f=+m[0]}}
     if(lvl&&v.a)v.lv=lvl.toLowerCase();else if(lvl)others.unshift(lvl)}
   else if(it.t=='n'){const m=raw.match(/\d+/);v.n=m?+m[0]:0}
   else if(it.t=='kg'){raw.split(/\se\s/i).forEach(seg=>{const w=parseW(seg);if(!w)return;const k=/abert/i.test(seg)?'a':/fechad/i.test(seg)?'f':/uso/i.test(lvl||'')?'a':'f';v[k]=(v[k]||0)+w});if(lvl&&!/uso/i.test(lvl))others.unshift(lvl)}
   else v.t=s.trim();
-  if(it.t!='txt'&&others.length)v.obs=others.join(', ');v.ok=true;return v}
+  if(it.t!='txt'&&others.length)v.obs=others.join(', ');if(/🚨/.test(s)){v.ped=true;if(it.t=='txt')v.t=v.t.replace(/🚨/g,'').trim()}v.ok=true;return v}
 function parseMessage(txt){const lines=txt.replace(/\r/g,'').split('\n').map(l=>l.replace(/^\s*\[[^\]]*\][^:]*:\s*/,'').trim());
-  const head=norm(lines.slice(0,4).join(' '));let id=/embalage/.test(head)?'emb':/grill/.test(head)?'grill':/inventario/.test(head)?'inv':null;if(!id)return null;
+  const head=norm(lines.slice(0,4).join(' '));let id=/inventario embalage/.test(head)?'mat':/embalage/.test(head)?'emb':/grill/.test(head)?'grill':/inventario/.test(head)?'inv':null;if(!id)return null;
   const l=S.lists[id];let date=null;const md=txt.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(md){let y=+md[3];if(y<100)y+=2000;date=`${y}-${pad(md[2])}-${pad(md[1])}`}
   const vals={},desp=[],ab=[],added=[];let cat=l.cats[0],sec=null,pend=null;const used=new Set();
   for(let i=0;i<lines.length;i++){let ln=lines[i];if(!ln)continue;const nl=norm(ln);
@@ -493,7 +553,7 @@ function parseMessage(txt){const lines=txt.replace(/\r/g,'').split('\n').map(l=>
     const ch=ln.match(/^_?\*+_?\s*×?\s*([^:*×_]+?)\s*×?\s*(_?\*+_?)?$/);
     if(ch&&!/inventario|data|embalagens/i.test(norm(ch[1]))){const nm=norm(ch[1]);const c=l.cats.find(x=>norm(x.name)==nm);if(c){cat=c;pend=null}else pend=ch[1].trim().toLowerCase().replace(/^\w/,x=>x.toUpperCase());continue}
     const m=ln.replace(/^[*•\-]\s+/,'').match(/^([^:]{2,60}):\s*(.*)$/);if(!m)continue;
-    const name=m[1].trim(),val=m[2].trim();const nn=norm(name);if(/^(loja|inventario dia|data)$/.test(nn))continue;
+    const name=m[1].trim(),val=m[2].replace(/🚨/g,' 🚨').trim();const nn=norm(name);if(/^(loja|inventario.*|data)$/.test(nn))continue;
     if(!val){continue}
     let it=cat.items.find(x=>norm(x.name)==nn&&!used.has(x.id))||items(l).find(x=>norm(x.name)==nn&&!used.has(x.id));
     if(!it){if(pend){cat={id:uid(),name:pend,items:[]};l.cats.push(cat);pend=null}it={id:uid(),name,t:guessType(val),u:'',pk:'',min:0};cat.items.push(it);added.push(name)}
@@ -565,7 +625,7 @@ const ACT={
     if(id){const r=findItem(id);it=r.it;if(r.c.id!=cid){r.c.items.splice(r.c.items.indexOf(it),1);L().cats.find(c=>c.id==cid).items.push(it)}}
     else{it={id:uid(),min:0};L().cats.find(c=>c.id==cid).items.push(it)}
     const nt=$('#et').value;if(id&&it.t!=nt){delete D().vals[it.id]}
-    Object.assign(it,{name:nm,t:nt,u:$('#eu').value.trim(),pk:$('#epk').value.trim(),min:num($('#emin').value)});save();closeSheet();render()},
+    Object.assign(it,{name:nm,t:nt,u:$('#eu').value.trim(),pk:$('#epk').value.trim(),ua:$('#eua').value.trim(),min:num($('#emin').value)});save();closeSheet();render()},
   itemmove(b){const {it,c}=findItem(b.dataset.id);const i=c.items.indexOf(it),j=i+(+b.dataset.d);if(j<0||j>=c.items.length)return;c.items.splice(i,1);c.items.splice(j,0,it);save();render();toast('Movido')},
   itemdel(b){if(!confirm('Excluir este item?'))return;const {it,c}=findItem(b.dataset.id);c.items.splice(c.items.indexOf(it),1);save();closeSheet();render()},
   catedit(b){catSheet(b.closest('.cat').dataset.cat)},catnew(){catSheet(null)},
