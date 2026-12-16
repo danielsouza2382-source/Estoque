@@ -150,7 +150,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='cozinha-v1', VERSAO='Versão 1 (15/12)';
+const KEY='cozinha-v1', VERSAO='Versão 2 (15/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -361,7 +361,7 @@ function message(id=S.cur,d=D(id),opts=S.opts[id]){const l=S.lists[id];const [Y,
   else if(l.fmt=='inv'){out.push('*INVENTARIO*',`Loja: ${S.store}`,`Inventário dia: ${Dd}/${M}/${Y}`,'');l.cats.filter(c=>c.items.length).forEach(c=>{out.push(`*${c.name.toUpperCase()}*`);c.items.forEach(it=>out.push(`${it.name}: ${val(it)}`));out.push('')})}
   else{out.push(`Inventário ${l.title||l.name} - dia ${Dd}/${M}/${Y}`,'');l.cats.forEach(c=>{c.items.forEach(it=>out.push(`* ${it.name}: ${val(it)}`));out.push('')})}
   if(opts.nec){const fl=faltas(id);out.push('*♦️🚨NECESSÁRIO*');fl.length?fl.forEach(f=>out.push(`• ${f.it.name} (${reason(f)})`)):out.push('• nada');out.push('')}
-  if(opts.ab){out.push('*📥 ABASTECIDO*');d.ab.length?d.ab.forEach(a=>out.push(`• ${a}`)):out.push('• nada');out.push('')}
+  if(opts.ab&&l.fmt=='grill'){out.push('*📥 ABASTECIDO*');d.ab.length?d.ab.forEach(a=>out.push(`• ${a}`)):out.push('• nada');out.push('')}
   if(opts.desp){out.push('*🗑️ DESPERDÍCIO*');d.desp.length?d.desp.forEach(x=>out.push(`• ${despTxt(x)}`)):out.push('• nada');out.push('')}
   return out.join('\n').replace(/\n{3,}/g,'\n\n').trim()}
 const despTxt=x=>x.txt||`${x.q} ${x.item}${x.why?' – '+x.why:''}`;
@@ -413,8 +413,8 @@ function vFalta(){const fl=faltas(),d=D();const z=fl.filter(f=>f.st=='zero').len
   const sk=Object.keys(d.skip).filter(k=>d.skip[k]);if(sk.length)h+=`<p class="muted" style="margin-top:8px">${sk.length} item(ns) tirado(s) da lista · <button class="btn sm" data-act="unskip">Mostrar de novo</button></p>`;
   h+=`<div class="row" style="margin-top:10px"><button class="btn pri" data-act="copyped">📋 Copiar pedido</button><button class="btn wa" data-act="waped">WhatsApp</button><button class="btn" data-act="addped">+ Pedir outro item</button></div>`;
   h+=`<p class="muted" style="margin:10px 0 0">Entra aqui quem <b>acabou</b>, quem tem <b>só o aberto</b> e quem ficou <b>abaixo do mínimo</b>. Para definir o mínimo, toque no nome do item na contagem.</p></div>`;
-  h+=`<div class="card"><h2>📥 Abastecido hoje</h2><p class="muted" style="margin:0 0 8px">O que chegou ou foi reposto no turno.</p><div class="row"><input class="tx" id="abin" list="itl" placeholder="ex.: 2 caixas de Pão Brioche" style="flex:1"><button class="btn pri" data-act="addab">Adicionar</button></div>${itemDatalist()}`;
-  h+=d.ab.map((a,i)=>`<div class="li"><div class="t">${esc(a)}</div><button class="x" data-act="delab" data-i="${i}">✕</button></div>`).join('')+'</div>';
+  if(L().fmt=='grill')h+=`<div class="card"><h2>📥 Abastecido hoje</h2><p class="muted" style="margin:0 0 8px">O que chegou ou foi reposto no turno.</p><div class="row"><input class="tx" id="abin" list="itl" placeholder="ex.: 2 caixas de Pão Brioche" style="flex:1"><button class="btn pri" data-act="addab">Adicionar</button></div>${itemDatalist()}`;
+  if(L().fmt=='grill')h+=d.ab.map((a,i)=>`<div class="li"><div class="t">${esc(a)}</div><button class="x" data-act="delab" data-i="${i}">✕</button></div>`).join('')+'</div>';
   return h}
 function itemDatalist(){return `<datalist id="itl">${[...new Set(items().map(i=>i.name))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`}
 const WHY=['estourou','venceu','caiu no chão','queimou','pedido errado','estragou'];
@@ -430,7 +430,7 @@ function vPerdas(){const d=D();let h=`<div class="card"><h2>🗑️ Registrar de
   return h}
 function vEnviar(){const d=D(),o=S.opts[S.cur],p=progress();let h='';
   if(p.ok<p.n)h+=`<div class="banner">⚠️ <b>${p.n-p.ok}</b> item(ns) ainda não conferido(s). Vão com o valor da última contagem.<div style="margin-top:8px"><button class="btn sm" data-act="seepend">Ver quais</button></div></div>`;
-  h+=`<div class="card"><h2>Incluir na mensagem</h2>${[['nec','🚨 Necessário (lista de falta)'],['ab','📥 Abastecido'],['desp','🗑️ Desperdício']].map(([k,t])=>`<label class="tog"><input type="checkbox" data-act="opt" data-k="${k}" ${o[k]?'checked':''}>${t}</label>`).join('')}</div>`;
+  h+=`<div class="card"><h2>Incluir na mensagem</h2>${[['nec','🚨 Necessário (lista de falta)'],['ab','📥 Abastecido'],['desp','🗑️ Desperdício']].filter(([k])=>k!='ab'||L().fmt=='grill').map(([k,t])=>`<label class="tog"><input type="checkbox" data-act="opt" data-k="${k}" ${o[k]?'checked':''}>${t}</label>`).join('')}</div>`;
   h+=`<div class="card"><h2>Mensagem</h2><pre class="msg" id="msg">${esc(message())}</pre><div class="row" style="margin-top:10px"><button class="btn pri" data-act="copy">📋 Copiar</button><button class="btn wa" data-act="wa">Enviar no WhatsApp</button></div><p class="muted" style="margin:8px 0 0">Ao copiar ou enviar, a contagem fica salva no Histórico.${d.sent?' ✅ Já salva hoje.':''}</p></div>`;
   return h}
 function vHist(){const hs=histOf(S.cur);let h=`<div class="card"><h2>📥 Importar mensagem</h2><p class="muted" style="margin:0 0 8px">Cole uma mensagem do grupo (inventário, embalagens ou grill). O app reconhece a lista e a data e guarda no histórico.</p><button class="btn pri full" data-act="import">Colar mensagem</button></div>`;
