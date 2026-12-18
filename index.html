@@ -315,7 +315,7 @@ const KEY='fechamento-estoque-v1',CUT=6,SOON=30; // antes das 6h ainda conta com
 /* Lista, padrão da geladeira (contagem de 28/11) e unidades por caixa */
 const DEF=[
  {id:'monster',nopar:true,lotPer:6,label:'Monster 473ml',title:'Monster Energy 473ml',emoji:'⚡',section:'Monster & Coca 1,5l',mode:'un',per:0,pre:'Monster ',suf:'',items:[['mon-trad','Tradicional',6],['mon-tzero','Tradicional Zero',0],['mon-azero','Absolutely Zero',0],['mon-doc','The Doctor',0],['mon-mango','Mango Loco',1],['mon-rio','Rio Punch',0],['mon-peach','Ultra Peachy Keen',1],['mon-melon','Ultra Watermelon',2]]},
- {id:'pet',label:'Coca 1,5l',title:'',emoji:'🥤',section:'Monster & Coca 1,5l',mode:'un',per:0,pre:'',suf:'',items:[['pet-coca','Coca Cola 1,5l',5],['pet-zero','Coca Zero 1,5l',1]]},
+ {id:'pet',lotPer:6,label:'Coca 1,5l',title:'',emoji:'🥤',section:'Monster & Coca 1,5l',mode:'un',per:0,pre:'',suf:'',items:[['pet-coca','Coca Cola 1,5l',5],['pet-zero','Coca Zero 1,5l',1]]},
  {id:'latas',label:'Latas',title:'',emoji:'🥫',section:'Latas',mode:'cxun',per:12,pre:'',suf:' (lata)',items:[['lt-coca','Coca Cola',62],['lt-zero','Coca Zero',74],['lt-guar','Guaraná Antarctica',24],['lt-gzero','Guaraná Zero',25],['lt-fuva','Fanta Uva',12],['lt-flar','Fanta Laranja',12],['lt-spr','Sprite',11],['lt-sprz','Sprite Zero',0],['lt-sch','Schweppes Citrus',12],['lt-dvu','Del Valle de Uva',11,6],['lt-dvp','Del Valle de Pêssego',11,6]]},
  {id:'gc',label:'Garrafas e copos',title:'',emoji:'🧃',section:'Garrafas e copos',mode:'cxun',per:6,pre:'',suf:'',items:[['lt-agua','Água Mineral',7,12],['lt-gas','Água com Gás',7,12],['lt-itp','Ice Tea de Pêssego',6,6],['lt-itl','Ice Tea de Limão',6,6],['lt-gvita','Guaravita',38,24]]},
  {id:'ks',label:'Ks',title:'',emoji:'🍾',section:'Ks',mode:'cxun',per:24,pre:'',suf:' (Ks)',items:[['ks-coca','Coca Cola',21],['ks-zero','Coca Zero',28],['ks-fuva','Fanta Uva',7],['ks-flar','Fanta Laranja',7],['ks-spr','Sprite',7],['lt-hnk','Heineken',7]]}
@@ -356,7 +356,8 @@ if(!S||!S.cat||!Array.isArray(S.cat.groups)||!Array.isArray(S.hist)){const cat=d
     for(const it of g.items)if(it.per===undefined){const di=dg.items.find(x=>x.id===it.id);it.per=di?di.per:dg.per;}}
   if((S.v||1)<4){const mg=S.cat.groups.find(g=>g.id==='monster');if(mg)mg.nopar=true;S.v=4;}
   if((S.v||1)<5){const G=S.cat.groups,gc=G.find(g=>g.id==='gc');if(gc){const mv5=[];for(const id of['lt-agua','lt-gas'])for(const g of G){if(g===gc)continue;const i=g.items.findIndex(x=>x.id===id);if(i>=0)mv5.push(g.items.splice(i,1)[0]);}gc.items.unshift(...mv5);}S.v=5;}
-  if((S.v||1)<6){const mg=S.cat.groups.find(g=>g.id==='monster');if(mg&&!mg.lotPer)mg.lotPer=6;S.v=6;}})();
+  if((S.v||1)<6){const mg=S.cat.groups.find(g=>g.id==='monster');if(mg&&!mg.lotPer)mg.lotPer=6;S.v=6;}
+  if((S.v||1)<7){const pg=S.cat.groups.find(g=>g.id==='pet');if(pg&&!pg.lotPer)pg.lotPer=6;S.v=7;}})();
 const byDate=(a,b)=>a.date<b.date?1:a.date>b.date?-1:0;
 S.hist.sort(byDate);
 let sT=0;
@@ -501,6 +502,7 @@ const pop=el=>{el.classList.remove('pop');void el.offsetWidth;el.classList.add('
 const lotUn=(l,per)=>(l.un||0)+(per>0?(l.cx||0)*per:0);
 /* O estoque manda: lotes nunca somam mais do que há no seco (e na geladeira) */
 function syncLots(){let ch=false;for(const it of items()){const id=it.id,per=boxOf(it);
+    if(!perOf(it)&&per>0){const v=S.draft.seco[id];if(v&&(v.cx||0)>0){S.draft.seco[id]={cx:0,un:(v.un||0)+v.cx*per};ch=true;}}
     for(const l of S.lots)if(l.item===id&&per>0&&(l.un||0)>=per){carry(l,per);ch=true;}
     const sl=S.lots.filter(l=>l.item===id&&l.loc!=='gel');if(sl.length){const over=sl.reduce((a,l)=>a+lotUn(l,per),0)-unSeco(id);if(over>0){takeLots(id,over,'seco',per);ch=true;}}
     const gl=S.lots.filter(l=>l.item===id&&l.loc==='gel');if(gl.length){const over=gl.reduce((a,l)=>a+lotUn(l,per),0)-(S.draft.molhado[id]??0);if(over>0){takeLots(id,over,'gel',per);ch=true;}}}
@@ -660,7 +662,7 @@ function maisHtml(){return`${standalone()?'':'<section class="card"><h3>Instalar
 <section class="card"><h3>Histórico neste aparelho</h3>${histHtml()}</section>
 <details class="card" id="edc"${edOpen?' open':''}><summary><h3>Itens e padrão da geladeira</h3></summary><p class="note" style="margin-top:8px"><b>Padrão</b> é quanto cabe de cada bebida com a geladeira cheia. <b>un/cx</b> é quantas unidades vêm em cada caixa: a reposição rápida usa isso para abrir caixas do estoque seco.</p><button type="button" class="btn gh sm" data-act="partoday">Usar a geladeira de hoje como padrão</button><div id="edl">${edHtml()}</div><button type="button" class="btn gh sm" data-act="resetcat" style="margin-top:18px">Voltar à lista original</button></details>
 <section class="card"><h3>Começar de novo</h3><p class="note">A geladeira volta ao padrão e o estoque seco volta ao último fechamento.</p><button type="button" class="btn gh sm" data-act="newc">Recomeçar o fechamento</button></section>${rawCard()}
-<p class="foot">Versão 38 (15/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
+<p class="foot">Versão 39 (18/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
 function readMsg(){const box=$('#pres'),r=parseMsg($('#paste').value),hasC=r.nm||r.ns,hasL=r.lots&&r.lots.length;pending=null;
   if(!hasC&&!hasL){box.innerHTML='<p class="err">Não encontrei os números. Cole a mensagem inteira, a partir da linha “Estoque Molhado”, “Estoque Seco” ou “Validades”.</p>';return;}
   pending=r;const date=r.date||addD(S.draft.date,-1),parts=[];
@@ -807,7 +809,7 @@ const ACT={
     lotF.cx=0;lotF.un=0;lotF.exp='';lotF.add=true;if(lotOpen===null)lotOpen=true;save();render();
     toast(soma?dname(it)+': +'+cu(qv)+' no estoque seco (agora '+cu(sv(it.id))+')':'Lote de '+dname(it)+' adicionado',soma);},
   lotdel(b){const l=lotAt(b);if(!l)return;snap();S.lots=S.lots.filter(x=>x!==l);let msg='Lote tirado';
-    if(l.loc!=='gel'&&byId(l.item)){const it=byId(l.item),v=sv(l.item),cx0=v.cx||0,cx=Math.max(0,cx0-(l.cx||0)),falta=((l.cx||0)-(cx0-cx))*(perOf(it)||0)+(l.un||0),t=takeUnits({cx,un:v.un||0},falta,perOf(it));
+    if(l.loc!=='gel'&&byId(l.item)){const it=byId(l.item),v=sv(l.item),cx0=v.cx||0,cx=Math.max(0,cx0-(l.cx||0)),falta=((l.cx||0)-(cx0-cx))*(boxOf(it)||0)+(l.un||0),t=takeUnits({cx,un:v.un||0},falta,perOf(it));
       S.draft.seco[l.item]=t.v;S.draft.dirty=true;msg='Lote tirado e descontado do estoque seco (agora '+cu(t.v)+')';}
     save();render();toast(msg,true);},
   lottog(){lotOpen=!(lotOpen??!S.lots.length);render();const s=$('#lit');if(lotOpen&&s)s.focus();},
