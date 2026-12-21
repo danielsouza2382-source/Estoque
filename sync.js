@@ -171,6 +171,7 @@ export function create(A) {
       st.busy = false;
     }
     if (unsub) unsub();
+    if (meta.code !== sh.code) { meta.joined = false; meta.base = {}; meta.code = sh.code; saveMeta(); } // código novo: entra de novo
     firstPull = !meta.joined;
     if (firstPull) ls.set('monarca-backup-' + A.app, { t: Date.now(), S: A.getS() });
     st.on = true; st.err = ''; status();
@@ -250,6 +251,6 @@ export function create(A) {
     get on() { return !!shared().code && meta.joined; }
   };
   // Liga sozinho: se o código já está salvo (no outro app da loja, neste aparelho) entra também neste.
-  if (shared().code) connect();
+  if (shared().code) connect(); else if (meta.joined) { meta.joined = false; meta.base = {}; saveMeta(); }
   return api;
 }
