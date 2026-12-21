@@ -152,7 +152,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='cozinha-v1', VERSAO='Versão 5 (21/12)';
+const KEY='cozinha-v1', VERSAO='Versão 6 (21/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -478,11 +478,36 @@ function vFalta(){const fl=faltas(),d=D();const z=fl.filter(f=>f.st=='zero').len
   return h}
 function itemDatalist(){return `<datalist id="itl">${[...new Set(items().map(i=>i.name))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`}
 const WHY=['estourou','venceu','caiu no chão','queimou','pedido errado','estragou'];
+/* ---------- desperdício da semana (todas as listas, todas as contagens) ---------- */
+const devName=()=>{try{return (JSON.parse(localStorage.getItem('monarca-sync')||'{}').name||'').trim()}catch(e){return ''}};
+let WK=0;
+function weekRange(off){const [y,m,dd]=bdate().split('-').map(Number);const d=new Date(y,m-1,dd,12);d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);const a=iso(d);d.setDate(d.getDate()+6);return [a,iso(d)]}
+function weekWaste(off){const [a,b]=weekRange(off),rec=[];
+  S.order.forEach(id=>{const d=S.drafts[id];const dd=d&&d.date>=a&&d.date<=b?d.date:null;
+    if(dd)(d.desp||[]).forEach(e=>rec.push({...e,list:id,date:dd}));
+    histOf(id).filter(x=>x.date>=a&&x.date<=b&&x.date!==dd).forEach(x=>(x.desp||[]).forEach(e=>rec.push({...e,list:id,date:x.date})))});
+  const G=[];S.order.forEach(id=>{const rs=rec.filter(r=>r.list==id);if(!rs.length)return;const m=new Map(),txt=[];
+    rs.forEach(r=>{if(!r.item){txt.push(r);return}const k=norm(r.item);if(!m.has(k))m.set(k,{name:r.item,q:0,why:{},days:new Set()});const g=m.get(k);g.q+=+r.q||0;g.days.add(r.date);const w=(r.why||'sem motivo').trim();g.why[w]=(g.why[w]||0)+(+r.q||0)});
+    G.push({id,items:[...m.values()].sort((x,y)=>y.q-x.q),txt})});
+  const who=[...new Set(rec.map(r=>r.by).filter(Boolean))];
+  return {a,b,G,n:rec.length,tot:rec.reduce((t,r)=>t+(r.item?+r.q||0:0),0),who}}
+const whyTxt=g=>{const w=Object.entries(g.why);return w.length==1&&w[0][0]=='sem motivo'?'':' ('+w.sort((x,y)=>y[1]-x[1]).map(([k,q])=>(w.length>1?q+' ':'')+k).join(', ')+')'};
+function weekMsg(off=WK){const r=weekWaste(off);const out=[`🗑️ *DESPERDÍCIO DA SEMANA* · ${wd(r.a)} ${br(r.a)} a ${wd(r.b)} ${br(r.b)}`,`_Cozinha · ${S.store}_`,''];
+  if(!r.n){out.push('Nenhum desperdício registrado na semana ✅');return out.join('\n')}
+  r.G.forEach(g=>{const l=S.lists[g.id];out.push(`${l.icon} *${l.name.toUpperCase()}*`);g.items.forEach(it=>out.push(`• ${it.name}: ${it.q}${whyTxt(it)}`));g.txt.forEach(t=>out.push(`• ${t.txt}${t.date?' ('+br(t.date)+')':''}`));out.push('')});
+  out.push(`*Total:* ${r.tot} ${r.tot==1?'unidade':'unidades'} em ${r.n} ${r.n==1?'registro':'registros'}`);if(r.who.length)out.push(`_Registrado por: ${r.who.join(', ')}_`);
+  return out.join('\n')}
+function weekCard(){const r=weekWaste(WK);let h=`<div class="card"><h2>📅 Desperdício da semana</h2><div class="row" style="justify-content:space-between;margin-bottom:6px"><button class="btn sm" data-act="wk" data-d="-1" aria-label="Semana anterior">‹</button><b style="font-size:14px;text-align:center;flex:1">${wd(r.a)} ${br(r.a)} a ${wd(r.b)} ${br(r.b)}${WK==0?' · esta semana':''}</b><button class="btn sm" data-act="wk" data-d="1" ${WK>=0?'disabled':''} aria-label="Próxima semana">›</button></div>`;
+  if(!r.n)h+=`<p class="muted">Nenhum desperdício registrado nessa semana, em nenhuma lista.</p>`;
+  else{h+=r.G.map(g=>{const l=S.lists[g.id];return `<div style="font-weight:900;font-size:13px;margin:10px 0 2px">${l.icon} ${esc(l.name.toUpperCase())}</div>`+g.items.map(it=>`<div class="li"><div class="t">${esc(it.name)}<small>${esc(whyTxt(it).replace(/^ \(|\)$/g,'')||'sem motivo')} · ${it.days.size} ${it.days.size==1?'dia':'dias'}</small></div><b>${it.q}</b></div>`).join('')+g.txt.map(t=>`<div class="li"><div class="t">${esc(t.txt)}<small>importado · ${br(t.date)}</small></div></div>`).join('')}).join('');
+    h+=`<p class="muted" style="margin:8px 0 0"><b>${r.tot}</b> ${r.tot==1?'unidade':'unidades'} em ${r.n} ${r.n==1?'registro':'registros'}${r.who.length?' · por '+esc(r.who.join(', ')):''}</p>`}
+  return h+`<div class="row" style="margin-top:10px"><button class="btn pri" data-act="wkcopy">📋 Copiar</button><button class="btn wa" data-act="wkwa">WhatsApp</button></div><p class="muted" style="margin:8px 0 0">Soma os desperdícios de todas as listas (Inventário, Delivery, Embalagens e Grill) registrados de segunda a domingo, por qualquer aparelho sincronizado.</p></div>`}
 function vPerdas(){const d=D();let h=`<div class="card"><h2>🗑️ Registrar desperdício</h2><label class="f">Item</label><input class="tx" id="dit" list="itl" placeholder="ex.: Queijo Empanado">${itemDatalist()}
   <label class="f">Quantidade</label><div class="stp" style="width:max-content"><button data-act="dq" data-d="-1">−</button><input id="dq" type="number" min="1" value="1" inputmode="numeric"><button data-act="dq" data-d="1">+</button></div>
   <label class="f">Motivo</label><div class="chips" id="dwhy">${WHY.map(w=>`<button class="chip" data-act="why" data-v="${w}">${w}</button>`).join('')}</div><input class="tx" id="dwt" placeholder="ou escreva o motivo" style="margin-top:8px">
   <button class="btn pri full" style="margin-top:12px" data-act="adddesp">Adicionar</button></div>`;
-  h+=`<div class="card"><h2>Hoje · ${br(d.date)}</h2>${d.desp.length?d.desp.map((x,i)=>`<div class="li"><div class="t">${esc(despTxt(x))}</div><button class="x" data-act="deldesp" data-i="${i}">✕</button></div>`).join(''):'<p class="muted">Nenhum desperdício registrado.</p>'}</div>`;
+  h+=`<div class="card"><h2>Hoje · ${br(d.date)}</h2>${d.desp.length?d.desp.map((x,i)=>`<div class="li"><div class="t">${esc(despTxt(x))}${x.by?`<small>por ${esc(x.by)}</small>`:''}</div><button class="x" data-act="deldesp" data-i="${i}">✕</button></div>`).join(''):'<p class="muted">Nenhum desperdício registrado.</p>'}</div>`;
+  h+=weekCard();
   const since=new Date();since.setDate(since.getDate()-30);const lim=iso(since);const agg={};
   histOf(S.cur).filter(x=>x.date>=lim&&x.date!=d.date).concat([{desp:d.desp}]).forEach(x=>(x.desp||[]).forEach(e=>{if(!e.item)return;const k=e.item;agg[k]=agg[k]||{q:0,n:0,why:{}};agg[k].q+=+e.q||0;agg[k].n++;if(e.why)agg[k].why[e.why]=(agg[k].why[e.why]||0)+1}));
   const top=Object.entries(agg).sort((a,b)=>b[1].q-a[1].q).slice(0,8);
@@ -606,8 +631,11 @@ const ACT={
   delab(b){D().ab.splice(+b.dataset.i,1);save();render()},
   dq(b){const e=$('#dq');e.value=Math.max(1,(+e.value||1)+(+b.dataset.d))},
   why(b){why=why==b.dataset.v?'':b.dataset.v;document.querySelectorAll('#dwhy .chip').forEach(c=>c.classList.toggle('on',c.dataset.v==why))},
-  adddesp(){const item=$('#dit').value.trim();if(!item){toast('Escolha o item');return}const w=$('#dwt').value.trim()||why;D().desp.push({item,q:Math.max(1,+$('#dq').value||1),why:w});why='';save();render();toast('Desperdício registrado')},
+  adddesp(){const item=$('#dit').value.trim();if(!item){toast('Escolha o item');return}const w=$('#dwt').value.trim()||why;D().desp.push({item,q:Math.max(1,+$('#dq').value||1),why:w,by:devName()});why='';save();render();toast('Desperdício registrado')},
   deldesp(b){D().desp.splice(+b.dataset.i,1);save();render()},
+  wk(b){WK=Math.min(0,WK+(+b.dataset.d));render()},
+  wkcopy(){copyTxt(weekMsg()).then(ok=>toast(ok?'Resumo da semana copiado ✓':'Não consegui copiar'))},
+  wkwa(){location.href='https://wa.me/?text='+encodeURIComponent(weekMsg())},
   opt(b){S.opts[S.cur][b.dataset.k]=b.checked;save();$('#msg').textContent=message()},
   seepend(){S.tab='contar';F='pend';save();render()},
   copy(){copyTxt(message()).then(ok=>{if(ok){saveHist();toast('Copiado e salvo ✓');render()}else toast('Não consegui copiar')})},
