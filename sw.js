@@ -1,6 +1,6 @@
 // Guarda o app no celular para abrir mesmo sem internet.
 // Ao publicar uma versão nova, troque o número abaixo.
-const VERSAO = 'fechamento-v39';
+const VERSAO = 'fechamento-v40';
 const BASE = ['./', './index.html', './manifest-v2.webmanifest?v=28', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', e => {
@@ -34,7 +34,7 @@ self.addEventListener('fetch', e => {
   }
 
   // Ícones, manifesto e fontes: usa o guardado e atualiza por trás.
-  const fonte = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
+  const fonte = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com' || url.hostname === 'www.gstatic.com';
   if (url.origin === self.location.origin || fonte) {
     e.respondWith(
       caches.open(VERSAO).then(c =>

@@ -1,5 +1,5 @@
 // App da cozinha. Ao publicar uma versão nova, troque o número abaixo.
-const VERSAO = 'cozinha-v4';
+const VERSAO = 'cozinha-v5';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
@@ -14,7 +14,7 @@ self.addEventListener('fetch', e => {
       .catch(() => caches.match('./index.html').then(r => r || caches.match('./'))));
     return;
   }
-  const fonte = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
+  const fonte = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com' || url.hostname === 'www.gstatic.com';
   if (url.origin === self.location.origin || fonte) {
     e.respondWith(caches.open(VERSAO).then(c => c.match(req).then(g => {
       const rede = fetch(req).then(res => { if (res && (res.ok || res.type === 'opaque')) c.put(req, res.clone()); return res; }).catch(() => g);
