@@ -197,8 +197,8 @@ export function create(A) {
 <label style="display:block;font-weight:700;margin:8px 0 4px">Nome deste aparelho</label><input class="${C.input}" id="ms-nm" value="${esc(sh.name || '')}" placeholder="ex.: Tablet do salão, Celular do Marcos" autocomplete="off" style="width:100%;border:2px solid #121212;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:#fff;color:#121212">
 <label style="display:block;font-weight:700;margin:10px 0 4px">Código da loja</label><input class="${C.input}" id="ms-code" value="${esc(sh.code || '')}" placeholder="cole aqui o código que recebeu" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;border:2px solid #121212;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:#fff;color:#121212">
 <p class="${C.note}" id="ms-err" style="color:#d93025" hidden></p>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="${C.btn} ${C.pri}" data-ms="join">Entrar com o código</button><button type="button" class="${C.btn} ${C.gh}" data-ms="new">Criar código da loja</button></div>
-<p class="${C.note}" style="margin-top:8px">Primeira vez? No aparelho que tem os dados mais certos (o tablet), toque em <b>Criar código da loja</b>. Depois mande o código para os outros e eles tocam em <b>Entrar com o código</b>.</p></section>`;
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="${C.btn} ${C.pri}" data-ms="join">Entrar com o código</button></div>
+<p class="${C.note}" style="margin-top:8px">Não tem o código? Peça para quem já usa o app: em Ajustes → Sincronizar aparelhos → <b>Mandar o código para outro aparelho</b>.</p></section>`;
     }
     return `<section class="${C.card}" id="ms-card"><${H}>🔄 Sincronizar aparelhos</${H}>
 <p class="${C.note}" id="ms-st">${statusHtml()}</p>
@@ -216,7 +216,7 @@ export function create(A) {
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-ms]'); if (!b) return; e.preventDefault(); e.stopPropagation();
     const a = b.dataset.ms;
-    if (a === 'join' || a === 'new') {
+    if (a === 'join') {
       const f = readForm();
       if (!f.nm) return err('Dê um nome para este aparelho.');
       let code = f.code;
