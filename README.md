@@ -1,3 +1,7 @@
+> **Estrutura (22/12/2026):** o app agora é único. `index.html` na raiz é só a **tela de entrada**.
+> O app de **bebidas** está em `bebidas/index.html` (antes era o `index.html` da raiz), a **cozinha** em `cozinha/` e a **limpeza** em `limpeza/`.
+> Um único service worker (`sw.js` na raiz) cuida dos três; `sync.js` (raiz) faz a sincronização pelo Firebase.
+
 # Fechamento de estoque
 
 App para a contagem de fim de noite das bebidas: **estoque molhado** (geladeira) e **estoque seco** (depósito). No final ele monta o texto no formato do grupo, pronto para copiar ou mandar no WhatsApp.

@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Limpeza">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="../manifest-v2.webmanifest?v=29">
 <link rel="icon" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -113,7 +113,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 </head>
 <body>
 <div id="splash" onclick="this.remove()"><img src="icons/icon-192.png" alt=""><h2>Limpeza</h2><p>escala da semana · salão · cozinha</p></div>
-<header><div class="top"><h1 id="ttl">Escala de Limpeza<small id="sub"></small></h1><button class="me" id="mebtn" data-act="who">👤 Quem é você?</button></div></header>
+<header><div class="top"><a class="me" href="../?inicio=1" aria-label="Voltar para o início" style="display:grid;place-items:center;text-decoration:none;color:inherit;width:42px;padding:0;font-size:19px">🏠</a><h1 id="ttl">Limpeza<small id="sub"></small></h1><button class="me" id="mebtn" data-act="who">👤 Quem é você?</button></div></header>
 <main id="main"></main>
 <nav><div class="in" id="nav"></div></nav>
 <div id="veil" data-act="close"></div>
@@ -121,7 +121,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='limpeza-v1',VERSAO='Versão 9 (22/12)';
+const KEY='limpeza-v1',VERSAO='Versão 10 (22/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -245,7 +245,7 @@ function resumo(wk=wkOf(WK)){const R=rows(wk,null);const dn=R.filter(r=>r.m),lat
 /* ---------- telas ---------- */
 function render(){
   const me=person(ME);$('#mebtn').textContent=me?'👤 '+me.name:'👤 Quem é você?';
-  $('#sub').textContent=`${S.cfg.store||'Icaraí'} · semana ${br(wkOf(0))} a ${br(addD(wkOf(0),6))}`;
+  $('#sub').textContent=`${S.cfg.store||'Icaraí'} · ${br(wkOf(0))} a ${br(addD(wkOf(0),6))}`;
   const pend=me?rows(wkOf(0),(s,p)=>p===ME).filter(r=>!r.m&&(r.late||r.date===bdate()||!r.date)).length:0;
   const T=[['minhas','✅','Minhas',pend+(me?avail(wkOf(0)).length:0)],['semana','🗓️','Semana'],['lider','⭐','Líder'],['ajustes','⚙️','Ajustes']];
   $('#nav').innerHTML=T.map(([k,i,t,b])=>`<button data-act="tab" data-tab="${k}" class="${S.ui.tab==k?'on':''}"><i>${i}</i>${t}${b?`<span class="bdg">${b}</span>`:''}</button>`).join('');
@@ -407,7 +407,7 @@ import('../sync.js').then(m=>{window.MS=m.create({app:'limpeza',keys:[{k:'team'}
   getS:()=>S,persist:()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},rerender:()=>render(),toast:t=>toast(t),
   cls:{card:'card',h:'h2',btn:'btn',pri:'pri',gh:'',note:'muted'}});if(S.ui.tab==='ajustes')render();}).catch(()=>{});
 setTimeout(()=>{const s=$('#splash');if(s){s.classList.add('out');setTimeout(()=>s.remove(),400)}},1150);
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rl=false;const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!had)return;rl=true;location.reload()})}
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/limpeza\/$/.test(r.scope))r.unregister()})).catch(()=>{});navigator.serviceWorker.register('../sw.js',{scope:'../',updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rl=false;const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||!had)return;rl=true;location.reload()})}
 </script>
 </body>
 </html>

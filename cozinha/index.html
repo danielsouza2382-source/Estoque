@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Cozinha">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="../manifest-v2.webmanifest?v=29">
 <link rel="icon" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -142,7 +142,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
   <h2>Cozinha</h2><p>inventário · delivery · embalagens · grill</p>
 </div>
 <header>
-  <div class="top"><h1 id="ttl">Estoque da Cozinha<small id="sub"></small></h1><button class="gear" data-act="tab" data-tab="ajustes" aria-label="Ajustes">⚙️</button></div>
+  <div class="top"><a class="gear" href="../?inicio=1" aria-label="Voltar para o início" style="display:grid;place-items:center;text-decoration:none;color:inherit">🏠</a><h1 id="ttl">Estoque da Cozinha<small id="sub"></small></h1><button class="gear" data-act="tab" data-tab="ajustes" aria-label="Ajustes">⚙️</button></div>
   <div class="seg" id="seg"></div>
 </header>
 <main id="main"></main>
@@ -152,7 +152,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='cozinha-v1', VERSAO='Versão 6 (21/12)';
+const KEY='cozinha-v1', VERSAO='Versão 7 (22/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -687,7 +687,7 @@ import('../sync.js').then(m=>{window.MS=m.create({app:'cozinha',keys:[{k:'lists'
   pristine:(id,v)=>id.startsWith('drafts.')&&!!v&&!v.sent&&!Object.values(v.vals||{}).some(x=>x&&x.ok)&&!(v.desp||[]).length&&!(v.ab||[]).length,
   cls:{card:'card',h:'h2',btn:'btn',pri:'pri',gh:'',note:'muted'}});if(S.tab==='ajustes')render();}).catch(()=>{});
 setTimeout(()=>{const s=$('#splash');if(s){s.classList.add('out');setTimeout(()=>s.remove(),400)}},1150);
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/cozinha\/$/.test(r.scope))r.unregister()})).catch(()=>{});navigator.serviceWorker.register('../sw.js',{scope:'../',updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
 </script>
 </body>
 </html>

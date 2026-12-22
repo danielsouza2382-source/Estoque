@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Fechamento de estoque",
-  "short_name": "Fechamento",
-  "description": "Contagem do estoque molhado e seco no fim da noite, com o texto pronto para o grupo.",
+  "name": "Monarca · Loja",
+  "short_name": "Monarca",
+  "description": "Bebidas, cozinha e escala de limpeza da loja em um app só.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
