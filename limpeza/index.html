@@ -121,7 +121,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='limpeza-v1',VERSAO='Versão 1 (22/12)';
+const KEY='limpeza-v1',VERSAO='Versão 2 (22/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -141,10 +141,13 @@ const TASKS0=[
  ['cozinha',2,'Geladeira 1'],['cozinha',2,'Geladeira 2'],['cozinha',3,'Balcão de Carne'],['cozinha',4,'Balcão refrigerado'],['cozinha',5,'Coifa'],
  ['cozinha',6,'Bancada de Montagem'],['cozinha',6,'Bancada da Fritadeira'],['cozinha',7,'Bancada da Pia'],['cozinha',8,'Grade da Louça e escorredor de Talheres'],
  ['cozinha',9,'Prateleiras e Potes (cozinha e estoque)'],['cozinha',9,'Caixotes'],['cozinha',10,'Banheiro'],['cozinha',10,'Paredes'],['cozinha',10,'Lavar Lixeira']];
-function fresh(){return {v:1,team:TEAM0.map(([name,off])=>({id:uid(),name,off,on:true})),tasks:TASKS0.map(([area,g,name,days])=>({id:uid(),area,g,name,days:days||[],peso:1})),cfg:{pin:'',store:'Icaraí'},weeks:{},marks:[],ui:{tab:'minhas',area:'salao'}}}
+const SALAO0=['daniel','silas','placido'];
+const areaOf0=n=>SALAO0.includes(norm(n))?'salao':'cozinha';
+function fresh(){return {v:2,team:TEAM0.map(([name,off])=>({id:uid(),name,off,on:true,area:areaOf0(name)})),tasks:TASKS0.map(([area,g,name,days])=>({id:uid(),area,g,name,days:days||[],peso:1})),cfg:{pin:'',store:'Icaraí'},weeks:{},marks:[],ui:{tab:'minhas',area:'salao'}}}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.team)S=fresh();
-S.ui=S.ui||{tab:'minhas',area:'salao'};S.marks=S.marks||[];S.offers=S.offers||[];S.weeks=S.weeks||{};S.cfg=S.cfg||{pin:'',store:'Icaraí'};
+S.ui=S.ui||{tab:'minhas',area:'salao'};S.marks=S.marks||[];S.offers=S.offers||[];
+let MIG=false;if((S.v||1)<2){S.team.forEach(p=>{if(!p.area)p.area=areaOf0(p.name)});S.v=2;MIG=true}S.weeks=S.weeks||{};S.cfg=S.cfg||{pin:'',store:'Icaraí'};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Sem espaço para salvar')}if(window.MS)window.MS.dirty()};
 let ME=localStorage.getItem('limpeza-me')||'';
 let LEADER=sessionStorage.getItem('limpeza-lider')==='1';
@@ -183,18 +186,20 @@ function assign(wk,opts={}){// opts.keep: mantém o que já foi feito; opts.seed
   const ppl=team();const sl=slots(wk);const a={};const load={},dayLoad={};
   ppl.forEach(p=>{load[p.id]=0});
   // histórico: quantas vezes cada pessoa fez cada tarefa (semanas anteriores)
-  const hist={},lastWk=addD(wk,-7),last={};
-  Object.keys(S.weeks).filter(k=>k<wk).forEach(k=>{const A=S.weeks[k].a||{};for(const s in A){const tid=s.split('@')[0],p=A[s];hist[p+'|'+tid]=(hist[p+'|'+tid]||0)+1;if(k===lastWk)last[p+'|'+tid]=1}});
+  const hist={},lastWk=addD(wk,-7),last={},past={};const recent=Object.keys(S.weeks).filter(k=>k<wk).sort().slice(-8);
+  Object.keys(S.weeks).filter(k=>k<wk).forEach(k=>{const A=S.weeks[k].a||{};for(const s in A){const tid=s.split('@')[0],p=A[s];hist[p+'|'+tid]=(hist[p+'|'+tid]||0)+1;if(k===lastWk)last[p+'|'+tid]=1;if(recent.includes(k))past[p]=(past[p]||0)+1}});
+  // quem pegou mais nas últimas semanas fica um pouco atrás na fila (compensa semanas desiguais)
+  const avgPast={};ppl.forEach(p=>{const same=ppl.filter(q=>(q.area||'cozinha')===(p.area||'cozinha'));avgPast[p.id]=(past[p.id]||0)-same.reduce((t,q)=>t+(past[q.id]||0),0)/same.length});
   const fixed=new Set();
   if(opts.keep&&W.a)for(const s of sl){if(markOf(wk,s.id)&&W.a[s.id]){a[s.id]=W.a[s.id];fixed.add(s.id);if(load[a[s.id]]!=null)load[a[s.id]]+=s.t.peso||1;if(s.date)dayLoad[a[s.id]+s.date]=(dayLoad[a[s.id]+s.date]||0)+1}}
-  const cand=s=>ppl.filter(p=>s.date?works(p,s.date):[0,1,2,3,4,5,6].some(i=>works(p,addD(wk,i))));
+  const cand=s=>ppl.filter(p=>(p.area||'cozinha')===s.t.area&&(s.date?works(p,s.date):[0,1,2,3,4,5,6].some(i=>works(p,addD(wk,i)))));
   const todo=sl.filter(s=>!fixed.has(s.id)).map(s=>({s,c:cand(s),r:R()}));
   // primeiro as vagas com menos gente disponível; depois as mais pesadas
   todo.sort((x,y)=>x.c.length-y.c.length||(y.s.t.peso||1)-(x.s.t.peso||1)||x.r-y.r);
   for(const {s,c} of todo){if(!c.length){a[s.id]='';continue}
     let best=null,bs=1e9;
     for(const p of c){const k=p.id+'|'+s.t.id;
-      const sc=(load[p.id]||0)*10+(hist[k]||0)*4+(last[k]?30:0)+(s.date?(dayLoad[p.id+s.date]||0)*6:0)+R()*3;
+      const sc=(load[p.id]||0)*10+(avgPast[p.id]||0)*4+(hist[k]||0)*4+(last[k]?30:0)+(s.date?(dayLoad[p.id+s.date]||0)*6:0)+R()*3;
       if(sc<bs){bs=sc;best=p}}
     a[s.id]=best.id;load[best.id]+=s.t.peso||1;if(s.date)dayLoad[best.id+s.date]=(dayLoad[best.id+s.date]||0)+1}
   S.weeks[wk]={seed,a,gen:Date.now()};
@@ -237,7 +242,7 @@ function render(){
   $('#main').innerHTML=({minhas:vMinhas,semana:vSemana,lider:vLider,ajustes:vAjustes}[S.ui.tab]||vMinhas)();
 }
 function avail(wk){const me=person(ME);if(!me)return [];ensure(wk);const A=S.weeks[wk].a,td=bdate();
-  return S.offers.filter(o=>o.wk===wk&&o.by!==ME&&!markOf(wk,o.slot)).map(o=>{const s=slots(wk).find(x=>x.id===o.slot);return s&&A[o.slot]===o.by&&(!s.date||(s.date>=td&&works(me,s.date)))?{...s,p:A[o.slot],o}:null}).filter(Boolean)}
+  return S.offers.filter(o=>o.wk===wk&&o.by!==ME&&!markOf(wk,o.slot)).map(o=>{const s=slots(wk).find(x=>x.id===o.slot);return s&&A[o.slot]===o.by&&(me.area||'cozinha')===s.t.area&&(!s.date||(s.date>=td&&works(me,s.date)))?{...s,p:A[o.slot],o}:null}).filter(Boolean)}
 function tkHtml(r,mode){const area=`<span class="tag ${r.t.area=='salao'?'s':'c'}">${AREA[r.t.area]}</span>`;
   const when=r.date?`${DIAL[dow(r.date)]} ${br(r.date)}`:'durante a semana';
   const st=r.m?`feito ${r.m.by&&r.m.by!==r.p?'por '+esc(pname(r.m.by))+' ':''}às ${hhmm(r.m.done)}${r.m.date&&r.m.date!==bdate()?' de '+br(r.m.date):''}${r.m.ok?' · conferido ⭐':''}`:(r.late?'<b style="color:var(--red)">atrasada</b>':'');
@@ -265,7 +270,7 @@ function vSemana(){const wk=wkOf(WK),ar=S.ui.area||'salao';const R=rows(wk,s=>s.
   const dn=R.filter(r=>r.m).length;h+=`<div class="muted" style="font-weight:800">${dn}/${R.length} feitas</div><div class="bar"><b style="width:${R.length?dn/R.length*100:0}%"></b></div>`;
   const wkr=R.filter(r=>!r.date);if(wkr.length)h+=`<div class="dayh">Durante a semana<span>${wkr.filter(r=>r.m).length}/${wkr.length}</span></div>`+wkr.map(r=>tkHtml(r)).join('');
   for(let i=0;i<7;i++){const d=addD(wk,i);const dr=R.filter(r=>r.date===d);if(!dr.length)continue;
-    const off=team().filter(p=>!works(p,d)).map(p=>p.name);
+    const off=team().filter(p=>(p.area||'cozinha')===ar&&!works(p,d)).map(p=>p.name);
     h+=`<div class="dayh">${DIAL[dow(d)]} ${br(d)}<span>${off.length?'folga: '+esc(off.join(', ')):'todos trabalham'}</span></div>`+dr.map(r=>tkHtml(r)).join('')}
   h+=`<div class="row" style="margin-top:12px"><button class="btn pri" data-act="msgcopy" data-a="${ar}">📋 Copiar escala</button><button class="btn wa" data-act="msgwa" data-a="${ar}">WhatsApp</button></div>`;
   return h}
@@ -273,6 +278,7 @@ function vLider(){if(!S.cfg.pin)return `<div class="card"><h2>⭐ Área da líde
   if(!LEADER)return `<div class="card"><h2>⭐ Área da líder</h2><label class="f">PIN</label><input class="tx" id="pin" inputmode="numeric" maxlength="6" type="password" autocomplete="off"><button class="btn pri full" style="margin-top:12px" data-act="unlock">Entrar</button></div>`;
   const wk=wkOf(WK);const R=rows(wk,null);const dn=R.filter(r=>r.m),late=R.filter(r=>r.late),tdp=R.filter(r=>!r.m&&r.date===bdate()),toCheck=dn.filter(r=>!r.m.ok);
   let h=wkNav()+`<div class="kpi"><div class="g"><b>${dn.length}/${R.length}</b><span>feitas</span></div><div class="r"><b>${late.length}</b><span>atrasadas</span></div><div><b>${toCheck.length}</b><span>p/ conferir</span></div></div>`;
+  const none=R.filter(r=>!r.p);if(none.length)h+=`<div class="banner">⚠️ <b>${none.length}</b> tarefa(s) sem ninguém, porque ninguém da área trabalha no dia: ${none.map(r=>esc(r.t.name)+(r.date?' ('+DIA[dow(r.date)]+')':'')).join(', ')}. Toque no nome na aba Semana para escolher alguém.</div>`;
   h+=`<div class="card"><h2>📊 Andamento</h2>${Object.keys(AREA).map(a=>{const x=R.filter(r=>r.t.area===a),d=x.filter(r=>r.m).length;return `<div class="row" style="justify-content:space-between"><b>${AREA[a]}</b><span class="muted">${d}/${x.length}</span></div><div class="bar"><b style="width:${x.length?d/x.length*100:0}%"></b></div>`}).join('')}
   <h3>Por pessoa</h3>${team().map(p=>{const x=R.filter(r=>r.p===p.id),d=x.filter(r=>r.m).length,l=x.filter(r=>r.late).length;return `<div class="li"><div class="t">${esc(p.name)}<small>${x.length} ${x.length==1?'tarefa':'tarefas'}${l?` · <span style="color:var(--red)">${l} atrasada(s)</span>`:''}</small></div><b>${d}/${x.length}</b></div>`}).join('')}</div>`;
   const rk=ranking(wk);h+=`<div class="card"><h2>🏆 Ranking da semana</h2>${rk.map((x,i)=>`<div class="li"><div class="t">${i<3&&x.v?['🥇','🥈','🥉'][i]+' ':''}${esc(x.p.name)}</div><b>${x.v} pts</b></div>`).join('')}</div>`;
@@ -282,13 +288,13 @@ function vLider(){if(!S.cfg.pin)return `<div class="card"><h2>⭐ Área da líde
   h+=`<div class="card"><h2>⭐ Conferir</h2>${toCheck.length?toCheck.map(r=>`<div class="li"><div class="t">${esc(r.t.name)}<small>${esc(pname(r.m.by||r.p))} · ${r.date?DIA[dow(r.date)]+' '+br(r.date)+' · ':''}às ${hhmm(r.m.done)}</small></div><button class="btn sm" data-act="check" data-sid="${r.id}">✓ Conferido</button></div>`).join('')+`<button class="btn full" style="margin-top:8px" data-act="checkall">Conferir todas (${toCheck.length})</button>`:'<p class="muted">Nada esperando conferência.</p>'}</div>`;
   h+=`<div class="card"><h2>📤 Mandar no grupo</h2><div class="row"><button class="btn wa" data-act="msgwa" data-a="salao">Escala do salão</button><button class="btn wa" data-act="msgwa" data-a="cozinha">Escala da cozinha</button><button class="btn" data-act="lembrete">🔔 Lembrete dos pendentes</button><button class="btn" data-act="resumo">📊 Resumo para a gerente</button></div></div>`;
   {const ks=Object.keys(S.weeks).filter(k=>k<=wkOf(0)).sort().slice(-8);const tot=S.tasks.length;
-   h+=`<div class="card"><h2>🔄 Rodízio (últimas ${ks.length} semanas)</h2><p class="muted" style="margin:0 0 6px">Quantas tarefas diferentes cada pessoa já fez. Quanto mais perto de ${tot}, mais a pessoa já passou por tudo.</p>${team().map(p=>{const set=new Set();ks.forEach(k=>{const A=S.weeks[k].a||{};for(const x in A)if(A[x]===p.id)set.add(x.split('@')[0])});return `<div class="li"><div class="t">${esc(p.name)}<div class="bar" style="margin:4px 0 0"><b style="width:${tot?set.size/tot*100:0}%"></b></div></div><b>${set.size}/${tot}</b></div>`}).join('')}</div>`}
+   h+=`<div class="card"><h2>🔄 Rodízio (últimas ${ks.length} semanas)</h2><p class="muted" style="margin:0 0 6px">Quantas tarefas diferentes da sua área cada pessoa já fez. Quando a barra enche, a pessoa já passou por todas.</p>${team().map(p=>{const set=new Set();const own=S.tasks.filter(t=>t.area===(p.area||'cozinha')).map(t=>t.id);const tot=own.length;ks.forEach(k=>{const A=S.weeks[k].a||{};for(const x in A)if(A[x]===p.id&&own.includes(x.split('@')[0]))set.add(x.split('@')[0])});return `<div class="li"><div class="t">${esc(p.name)} <small style="display:inline">${AREA[p.area||'cozinha']}</small><div class="bar" style="margin:4px 0 0"><b style="width:${tot?set.size/tot*100:0}%"></b></div></div><b>${set.size}/${tot}</b></div>`}).join('')}</div>`}
   h+=`<div class="card"><h2>🎲 Sorteio</h2><p class="muted" style="margin:0 0 8px">A escala é sorteada sozinha toda semana, respeitando as folgas, dividindo as tarefas por igual e fazendo todo mundo passar por todas as tarefas com o tempo.</p><button class="btn pri full" data-act="resort">🎲 Sortear de novo o que falta</button>${WK==0?`<button class="btn full" style="margin-top:8px" data-act="nextwk">Ver a escala da próxima semana</button>`:''}</div>`;
   h+=`<button class="btn full" data-act="lock">🔒 Sair da área da líder</button>`;
   return h}
 function vAjustes(){let h='';const L=LEADER;
   h+=window.MS?window.MS.card():'';
-  h+=`<div class="card"><h2>👥 Equipe e folgas</h2><p class="muted" style="margin:0 0 6px">${L?'Toque nos dias de folga de cada pessoa (ficam em vermelho).':'Só a líder pode mudar a equipe.'}</p>${S.team.map(p=>`<div class="li" data-pid="${p.id}" style="flex-wrap:wrap"><div class="t" style="flex:1 1 120px">${esc(p.name)}${p.on===false?' <small>fora da escala</small>':''}</div><div class="dw off">${[1,2,3,4,5,6,0].map(i=>`<button data-act="${L?'offday':'need'}" data-d="${i}" class="${(p.off||[]).includes(i)?'on':''}">${DIA[i]}</button>`).join('')}</div>${L?`<button class="btn sm" data-act="pedit">Editar</button>`:''}</div>`).join('')}${L?`<button class="btn full" style="margin-top:10px" data-act="padd">+ Pessoa</button>`:''}</div>`;
+  h+=`<div class="card"><h2>👥 Equipe e folgas</h2><p class="muted" style="margin:0 0 6px">${L?'Toque nos dias de folga de cada pessoa (ficam em vermelho).':'Só a líder pode mudar a equipe.'}</p>${Object.keys(AREA).map(a=>`<h3>${a=='salao'?'🍽️':'🍳'} ${AREA[a]}</h3>`+S.team.filter(p=>(p.area||'cozinha')===a).map(p=>`<div class="li" data-pid="${p.id}" style="flex-wrap:wrap"><div class="t" style="flex:1 1 120px">${esc(p.name)}${p.on===false?' <small>fora da escala</small>':''}</div><div class="dw off">${[1,2,3,4,5,6,0].map(i=>`<button data-act="${L?'offday':'need'}" data-d="${i}" class="${(p.off||[]).includes(i)?'on':''}">${DIA[i]}</button>`).join('')}</div>${L?`<button class="btn sm" data-act="pedit">Editar</button>`:''}</div>`).join('')).join('')}${L?`<button class="btn full" style="margin-top:10px" data-act="padd">+ Pessoa</button>`:''}</div>`;
   h+=`<div class="card"><h2>🧽 Tarefas</h2>${Object.keys(AREA).map(a=>`<h3>${AREA[a]}</h3>`+S.tasks.filter(t=>t.area===a).map(t=>`<div class="li" data-tid="${t.id}"><div class="t">${esc(t.name)}<small>${t.days&&t.days.length?t.days.slice().sort((x,y)=>((x+6)%7)-((y+6)%7)).map(i=>DIA[i]).join(', '):'1x na semana'}${(t.peso||1)>1?' · pesada (vale '+t.peso+')':''}</small></div>${L?`<button class="btn sm" data-act="tedit">Editar</button>`:''}</div>`).join('')).join('')}${L?`<button class="btn full" style="margin-top:10px" data-act="tadd">+ Tarefa</button>`:''}</div>`;
   if(L)h+=`<div class="card"><h2>🔑 PIN da líder</h2><button class="btn" data-act="pinreset">Trocar PIN</button></div>`;
   h+=`<div class="card"><h2>ℹ️ Sobre</h2><p class="muted" style="margin:0">${VERSAO}${ME?' · este aparelho: '+esc(pname(ME)):''}</p></div>`;
@@ -304,7 +310,9 @@ let pendingLeader=null;
 const pinHash=p=>String(hashN('monarca-pin|'+p));
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();return ok}}
 const wa=t=>{location.href='https://wa.me/?text='+encodeURIComponent(t)};
-function personSheet(p){p=p||{name:'',off:[],on:true};sheet(`<h3>${p.id?'Editar pessoa':'Nova pessoa'}</h3><label class="f">Nome</label><input class="tx" id="pn" value="${esc(p.name)}"><label class="tog" style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="pon" ${p.on!==false?'checked':''} style="width:22px;height:22px;accent-color:#121212">Entra no sorteio</label><button class="btn pri full" style="margin-top:12px" data-act="psave" data-id="${p.id||''}">Salvar</button>${p.id?`<button class="btn red full" style="margin-top:8px" data-act="pdel" data-id="${p.id}">Tirar da equipe</button>`:''}`)}
+let sheetA='cozinha';
+function personSheet(p){p=p||{name:'',off:[],on:true,area:'cozinha'};sheetA=p.area||'cozinha';sheet(`<h3>${p.id?'Editar pessoa':'Nova pessoa'}</h3><label class="f">Nome</label><input class="tx" id="pn" value="${esc(p.name)}">
+  <label class="f">Trabalha no</label><div class="chips" id="par">${Object.keys(AREA).map(a=>`<button class="chip ${sheetA==a?'on':''}" data-act="parea" data-a="${a}">${AREA[a]}</button>`).join('')}</div><p class="muted" style="margin:4px 0 0">A pessoa só recebe tarefas dessa área.</p><label class="tog" style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="pon" ${p.on!==false?'checked':''} style="width:22px;height:22px;accent-color:#121212">Entra no sorteio</label><button class="btn pri full" style="margin-top:12px" data-act="psave" data-id="${p.id||''}">Salvar</button>${p.id?`<button class="btn red full" style="margin-top:8px" data-act="pdel" data-id="${p.id}">Tirar da equipe</button>`:''}`)}
 function taskSheet(t){t=t||{name:'',area:S.ui.area||'salao',days:[],peso:1,g:99};sheet(`<h3>${t.id?'Editar tarefa':'Nova tarefa'}</h3><label class="f">Nome</label><input class="tx" id="tn" value="${esc(t.name)}">
   <label class="f">Lugar (só para separar as mensagens)</label><div class="chips" id="tar">${Object.keys(AREA).map(a=>`<button class="chip ${t.area==a?'on':''}" data-act="tarea" data-a="${a}">${AREA[a]}</button>`).join('')}</div>
   <label class="f">Quando</label><p class="muted" style="margin:0 0 6px">Sem nenhum dia marcado = 1 vez na semana, no dia que a pessoa quiser.</p><div class="dw" id="tdw">${[1,2,3,4,5,6,0].map(i=>`<button data-act="tday" data-d="${i}" class="${(t.days||[]).includes(i)?'on':''}">${DIA[i]}</button>`).join('')}</div>
@@ -329,7 +337,7 @@ const ACT={
   area(b){S.ui.area=b.dataset.a;save();render()},
   done(b){toggleDone(b.closest('[data-sid]').dataset.sid)},
   reassign(b){const sid=b.closest('[data-sid]').dataset.sid;needLeader(()=>{const wk=wkOf(WK),s=slots(wk).find(x=>x.id===sid);const A=S.weeks[wk].a;
-    const ppl=team().filter(p=>s.date?works(p,s.date):true);const cnt=p=>slots(wk).filter(x=>A[x.id]===p.id).length;
+    const ppl=team().filter(p=>(p.area||'cozinha')===s.t.area&&(s.date?works(p,s.date):true));const cnt=p=>slots(wk).filter(x=>A[x.id]===p.id).length;
     sheet(`<h3>${esc(s.t.name)}</h3><p class="muted">${s.date?DIAL[dow(s.date)]+' '+br(s.date)+' · só aparece quem trabalha nesse dia':'Durante a semana'}</p>${ppl.map(p=>`<div class="li"><div class="t">${esc(p.name)}<small>${cnt(p)} tarefa(s) nesta semana</small></div><button class="btn sm ${A[sid]===p.id?'pri':''}" data-act="setp" data-sid="${sid}" data-id="${p.id}">${A[sid]===p.id?'✓ Atual':'Escolher'}</button></div>`).join('')}`)})},
   setp(b){const wk=wkOf(WK);S.weeks[wk].a[b.dataset.sid]=b.dataset.id;S.offers=S.offers.filter(o=>o.id!==wk+'|'+b.dataset.sid);save();closeSheet();render();toast('Trocado para '+pname(b.dataset.id))},
   msgcopy(b){copyTxt(areaMsg(b.dataset.a)).then(ok=>toast(ok?'Escala copiada ✓':'Não consegui copiar'))},
@@ -358,7 +366,8 @@ const ACT={
   need(){needLeader(()=>render())},
   offday(b){const p=person(b.closest('[data-pid]').dataset.pid),d=+b.dataset.d;p.off=p.off||[];const i=p.off.indexOf(d);if(i>=0)p.off.splice(i,1);else p.off.push(d);save();render()},
   padd(){personSheet()},pedit(b){personSheet(person(b.closest('[data-pid]').dataset.pid))},
-  psave(b){const nm=$('#pn').value.trim();if(!nm){toast('Digite o nome');return}let p=b.dataset.id?person(b.dataset.id):null;if(!p){p={id:uid(),off:[]};S.team.push(p)}p.name=nm;p.on=$('#pon').checked;save();closeSheet();render()},
+  psave(b){const nm=$('#pn').value.trim();if(!nm){toast('Digite o nome');return}let p=b.dataset.id?person(b.dataset.id):null;if(!p){p={id:uid(),off:[]};S.team.push(p)}const ch=p.area!==sheetA;p.name=nm;p.on=$('#pon').checked;p.area=sheetA;if(ch){const wk=wkOf(0);if(S.weeks[wk])assign(wk,{keep:true,seed:S.weeks[wk].seed})}save();closeSheet();render()},
+  parea(b){sheetA=b.dataset.a;document.querySelectorAll('#par .chip').forEach(c=>c.classList.toggle('on',c.dataset.a===sheetA))},
   pdel(b){ask('Tirar '+esc(pname(b.dataset.id))+' da equipe? As tarefas dela que ainda não foram feitas vão para outras pessoas.','Tirar',()=>{const id=b.dataset.id;S.team=S.team.filter(p=>p.id!==id);const wk=wkOf(0);if(S.weeks[wk])assign(wk,{keep:true,seed:S.weeks[wk].seed});save();render()})},
   tadd(){taskSheet()},tedit(b){taskSheet(S.tasks.find(t=>t.id===b.closest('[data-tid]').dataset.tid))},
   tarea(b){sheetT.area=b.dataset.a;document.querySelectorAll('#tar .chip').forEach(c=>c.classList.toggle('on',c.dataset.a===sheetT.area))},
@@ -373,6 +382,7 @@ const ACT={
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.type==='checkbox')return;e.preventDefault();ACT[b.dataset.act]?.(b)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'){const id=document.activeElement?.id;if(id==='pin')ACT.unlock();if(id==='pinq')ACT.pinq();if(id==='pin2')ACT.pinset()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+if(MIG){[wkOf(0),wkOf(1)].forEach(wk=>{if(S.weeks[wk])assign(wk,{keep:true,seed:S.weeks[wk].seed})});save()}
 ensure(wkOf(0));
 render();
 import('../sync.js').then(m=>{window.MS=m.create({app:'limpeza',keys:[{k:'team'},{k:'tasks'},{k:'cfg'},{k:'weeks',each:true},{k:'marks',coll:'id'},{k:'offers',coll:'id'}],

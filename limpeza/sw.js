@@ -1,5 +1,5 @@
 // App da escala de limpeza. Ao publicar uma versão nova, troque o número abaixo.
-const VERSAO = 'limpeza-v1';
+const VERSAO = 'limpeza-v2';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
