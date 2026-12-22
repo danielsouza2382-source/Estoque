@@ -121,7 +121,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='limpeza-v1',VERSAO='Versão 2 (22/12)';
+const KEY='limpeza-v1',VERSAO='Versão 3 (22/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -175,10 +175,10 @@ const works=(p,date)=>!(p.off||[]).includes(dow(date));
 function slots(wk){const out=[];for(const t of S.tasks){if(!t.days||!t.days.length)out.push({id:t.id,t,date:null});else for(let i=0;i<7;i++){const d=addD(wk,i);if(t.days.includes(dow(d)))out.push({id:t.id+'@'+d,t,date:d})}}return out}
 const markOf=(wk,sid)=>S.marks.find(m=>m.id===wk+'|'+sid);
 const offerOf=(wk,sid)=>S.offers.find(o=>o.id===wk+'|'+sid);
-/* pontos: no prazo vale 10 × peso, atrasada vale 5 × peso, fazer a tarefa de um colega dá +5 */
+/* pontos: no prazo vale 10 × peso, atrasada vale 5 × peso */
 function pts(wk){const A=(S.weeks[wk]||{}).a||{},P={};const sl=slots(wk);
   for(const s of sl){const m=markOf(wk,s.id);if(!m)continue;const w=s.t.peso||1;const onTime=s.date?(m.date||s.date)<=s.date:true;
-    const by=m.by||A[s.id];if(!by)continue;P[by]=(P[by]||0)+(onTime?10:5)*w+(A[s.id]&&by!==A[s.id]?5:0)}
+    const by=m.by||A[s.id];if(!by)continue;P[by]=(P[by]||0)+(onTime?10:5)*w}
   return P}
 function ranking(wk){const P=pts(wk);return team().map(p=>({p,v:P[p.id]||0})).sort((a,b)=>b.v-a.v||a.p.name.localeCompare(b.p.name))}
 function assign(wk,opts={}){// opts.keep: mantém o que já foi feito; opts.seed
@@ -258,11 +258,10 @@ function vMinhas(){const me=person(ME);
   h+=`<div class="card"><h2>Olá, ${esc(me.name)}!</h2><p class="muted" style="margin:0">${folga?'Hoje é sua <b>folga</b> 😴':'Hoje: '+DIAL[dow(td)]+', '+br(td)} · você tem <b>${mine.length}</b> ${mine.length==1?'tarefa':'tarefas'} nesta semana, <b>${done.length}</b> ${done.length==1?'feita':'feitas'}.</p>${mine.length?`<div class="bar"><b style="width:${done.length/mine.length*100}%"></b></div>`:''}</div>`;
   const sec=(t,rs)=>rs.length?`<div class="dayh">${t}<span>${rs.filter(r=>r.m).length}/${rs.length}</span></div>`+rs.map(r=>tkHtml(r,'me')).join(''):'';
   const rk=ranking(wk),pos=rk.findIndex(x=>x.p.id===ME),myP=(rk[pos]||{}).v||0;
-  h+=`<div class="card" style="display:flex;align-items:center;gap:12px"><div style="font-size:30px">🏅</div><div style="flex:1"><b style="font-size:20px">${myP} pontos</b><div class="muted">${myP?(pos+1)+'º lugar na semana · ':''}tarefa no prazo vale 10, atrasada vale 5, ajudar um colega dá +5</div></div></div>`;
+  h+=`<div class="card" style="display:flex;align-items:center;gap:12px"><div style="font-size:30px">🏅</div><div style="flex:1"><b style="font-size:20px">${myP} pontos</b><div class="muted">${myP?(pos+1)+'º lugar na semana · ':''}tarefa no prazo vale 10, atrasada vale 5</div></div></div>`;
   const av=avail(wk);if(av.length)h+=`<div class="dayh">🙋 Disponíveis para pegar<span>${av.length}</span></div>`+av.map(r=>`<div class="tk"><div class="t" data-act="info" data-sid2="${r.id}"><b>${esc(r.t.name)}</b><small>${pname(r.p)} pediu troca · ${r.date?DIAL[dow(r.date)]+' '+br(r.date):'durante a semana'}</small></div><button class="fz" data-act="take" data-sid="${r.id}">Eu faço</button></div>`).join('');
   h+=sec('⚠️ Atrasadas',late.filter(r=>r.date))+sec('📍 Hoje',today)+sec('🗓️ Para fazer na semana',week)+sec('⏭️ Próximos dias',next);
   if(!mine.length)h+=`<div class="empty">Nenhuma tarefa sua nesta semana.</div>`;
-  h+=`<p class="muted" style="text-align:center;margin-top:14px">Fez a tarefa de outra pessoa? Marque na aba <b>Semana</b>.</p>`;
   return h}
 function wkNav(){const wk=wkOf(WK);return `<div class="wknav"><button class="btn sm" data-act="wk" data-d="-1" aria-label="Semana anterior">‹</button><b>${br(wk)} a ${br(addD(wk,6))}${WK==0?' · esta semana':WK==1?' · próxima':''}</b><button class="btn sm" data-act="wk" data-d="1" ${WK>=1?'disabled':''} aria-label="Próxima semana">›</button></div>`}
 function vSemana(){const wk=wkOf(WK),ar=S.ui.area||'salao';const R=rows(wk,s=>s.t.area===ar);
