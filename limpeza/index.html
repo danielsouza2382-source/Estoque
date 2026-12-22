@@ -121,7 +121,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='limpeza-v1',VERSAO='Versão 10 (22/12)';
+const KEY='limpeza-v1',VERSAO='Versão 11 (22/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -148,6 +148,8 @@ let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.team){S=fresh();S.tasks=TASKS0.map(([area,g,name,days,x])=>({id:uid(),area,g,name,days:days||[],peso:(x&&x.peso)||1,dif:!!(x&&x.dif),qtd:(x&&x.qtd)||1,turno:(x&&x.turno)||'',excl:x&&x.excl?S.team.filter(p=>x.excl.includes(p.name)).map(p=>p.id):[]}))}
 S.ui=S.ui||{tab:'minhas',area:'salao'};S.marks=S.marks||[];S.offers=S.offers||[];
 let MIG=false;
+const PIN_LOJA='155104664';
+if(S.cfg.pinV!==2){S.cfg.pin=PIN_LOJA;S.cfg.pinV=2;S.cfg.lider='Gabrielle';sessionStorage.removeItem('limpeza-lider');try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 /* PIN esquecido (22/12): apaga uma vez para a líder criar outro */
 if(S.cfg&&S.cfg.pinReset!==1){S.cfg.pin='';S.cfg.pinReset=1;sessionStorage.removeItem('limpeza-lider');try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}if((S.v||1)<2){S.team.forEach(p=>{if(!p.area)p.area=areaOf0(p.name)});S.v=2;MIG=true}
 if(S.v<3){const c=S.tasks.find(t=>norm(t.name)==='coifa');const so=S.team.find(p=>norm(p.name)==='sonia');if(c){c.days=[0];c.qtd=2;c.turno='abertura';c.excl=so?[so.id]:[]}S.v=3;MIG=true}
@@ -266,6 +268,7 @@ function vMinhas(){const me=person(ME);
   const late=mine.filter(r=>r.late),today=mine.filter(r=>r.date===td),week=mine.filter(r=>!r.date),next=mine.filter(r=>r.date&&r.date>td),done=mine.filter(r=>r.m);
   let h='';
   const folga=!works(me,td);
+  if(S.cfg.lider&&norm(me.name)===norm(S.cfg.lider)||/^gabriel+e$/.test(norm(me.name))&&!S.cfg.lider)h+=`<button class="btn pri full" style="margin-bottom:12px" data-act="tab" data-tab="lider">⭐ Área da líder</button>`;
   h+=`<div class="card"><h2>Olá, ${esc(me.name)}!</h2><p class="muted" style="margin:0">${folga?'Hoje é sua <b>folga</b> 😴':'Hoje: '+DIAL[dow(td)]+', '+br(td)} · você tem <b>${mine.length}</b> ${mine.length==1?'tarefa':'tarefas'} nesta semana, <b>${done.length}</b> ${done.length==1?'feita':'feitas'}.</p>${mine.length?`<div class="bar"><b style="width:${done.length/mine.length*100}%"></b></div>`:''}</div>`;
   const sec=(t,rs)=>rs.length?`<div class="dayh">${t}<span>${rs.filter(r=>r.m).length}/${rs.length}</span></div>`+rs.map(r=>tkHtml(r,'me')).join(''):'';
   const rk=ranking(wk),pos=rk.findIndex(x=>x.p.id===ME),myP=(rk[pos]||{}).v||0;
@@ -284,8 +287,8 @@ function vSemana(){const wk=wkOf(WK),ar=S.ui.area||'salao';const R=rows(wk,s=>s.
     h+=`<div class="dayh">${DIAL[dow(d)]} ${br(d)}<span>${off.length?'folga: '+esc(off.join(', ')):'todos trabalham'}</span></div>`+dr.map(r=>tkHtml(r)).join('')}
   h+=`<div class="row" style="margin-top:12px"><button class="btn pri" data-act="msgcopy" data-a="${ar}">📋 Copiar escala</button><button class="btn wa" data-act="msgwa" data-a="${ar}">WhatsApp</button></div>`;
   return h}
-function vLider(){if(!S.cfg.pin)return `<div class="card"><h2>⭐ Área da líder</h2><p class="muted">Crie um PIN de 4 números. Só quem souber o PIN consegue sortear, trocar pessoas, conferir tarefas e mudar a equipe.</p><label class="f">Novo PIN</label><input class="tx" id="pin1" inputmode="numeric" maxlength="6" type="password" autocomplete="off"><label class="f">Repita o PIN</label><input class="tx" id="pin2" inputmode="numeric" maxlength="6" type="password" autocomplete="off"><button class="btn pri full" style="margin-top:12px" data-act="pinset">Criar PIN</button></div>`;
-  if(!LEADER)return `<div class="card"><h2>⭐ Área da líder</h2><label class="f">PIN</label><input class="tx" id="pin" inputmode="numeric" maxlength="6" type="password" autocomplete="off"><button class="btn pri full" style="margin-top:12px" data-act="unlock">Entrar</button></div>`;
+function vLider(){
+  if(!LEADER)return `<div class="card"><h2>⭐ Área da líder</h2><p class="muted" style="margin:0">${S.cfg.lider?'Líder: <b>'+esc(S.cfg.lider)+'</b>':''}</p><label class="f">PIN</label><input class="tx" id="pin" inputmode="numeric" maxlength="6" type="password" autocomplete="off"><button class="btn pri full" style="margin-top:12px" data-act="unlock">Entrar</button></div>`;
   const wk=wkOf(WK);const R=rows(wk,null);const dn=R.filter(r=>r.m),late=R.filter(r=>r.late),tdp=R.filter(r=>!r.m&&r.date===bdate()),toCheck=dn.filter(r=>!r.m.ok);
   let h=wkNav()+`<div class="kpi"><div class="g"><b>${dn.length}/${R.length}</b><span>feitas</span></div><div class="r"><b>${late.length}</b><span>atrasadas</span></div><div><b>${toCheck.length}</b><span>p/ conferir</span></div></div>`;
   const none=R.filter(r=>!r.p);if(none.length)h+=`<div class="banner">⚠️ <b>${none.length}</b> tarefa(s) sem ninguém, porque ninguém da área trabalha no dia: ${none.map(r=>esc(r.t.name)+(r.date?' ('+DIA[dow(r.date)]+')':'')).join(', ')}. Toque no nome na aba Semana para escolher alguém.</div>`;
@@ -315,9 +318,10 @@ function sheet(html){$('#sheet').innerHTML=`<button class="x cls" data-act="clos
 function closeSheet(){document.body.classList.remove('sh')}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2000)}
 let askFn=null;function ask(msg,ok,fn){askFn=fn;sheet(`<h3>${msg}</h3><div class="row" style="margin-top:12px"><button class="btn pri" data-act="askok">${ok}</button><button class="btn" data-act="close">Cancelar</button></div>`)}
-function needLeader(fn){if(LEADER)return fn();if(!S.cfg.pin){S.ui.tab='lider';render();scrollTo(0,0);toast('Crie primeiro o PIN da líder');return}sheet(`<h3>⭐ Só a líder</h3><p class="muted">Digite o PIN da líder para continuar.</p><input class="tx" id="pinq" inputmode="numeric" maxlength="6" type="password" autocomplete="off"><button class="btn pri full" style="margin-top:10px" data-act="pinq">Continuar</button>`);pendingLeader=fn;setTimeout(()=>$('#pinq')?.focus(),250)}
+function needLeader(fn){if(LEADER)return fn();sheet(`<h3>⭐ Só a líder</h3><p class="muted">Digite o PIN da líder para continuar.</p><input class="tx" id="pinq" inputmode="numeric" maxlength="6" type="password" autocomplete="off"><button class="btn pri full" style="margin-top:10px" data-act="pinq">Continuar</button>`);pendingLeader=fn;setTimeout(()=>$('#pinq')?.focus(),250)}
 let pendingLeader=null;
 const pinHash=p=>String(hashN('monarca-pin|'+p));
+const pinOK=v=>pinHash(String(v).trim())===(S.cfg.pin||PIN_LOJA);
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();return ok}}
 const wa=t=>{location.href='https://wa.me/?text='+encodeURIComponent(t)};
 let sheetA='cozinha',sheetO=[];
@@ -369,11 +373,11 @@ const ACT={
   offer(b){const wk=wkOf(0),sid=b.dataset.sid;if(!offerOf(wk,sid))S.offers.push({id:wk+'|'+sid,wk,slot:sid,by:ME,t:Date.now()});save();closeSheet();render();toast('Pedido de troca feito. Quem pegar avisa no app.')},
   unoffer(b){const wk=wkOf(0);S.offers=S.offers.filter(o=>o.id!==wk+'|'+b.dataset.sid);save();closeSheet();render()},
   take(b){const wk=wkOf(0),sid=b.dataset.sid,o=offerOf(wk,sid);if(!o||!ME)return;S.weeks[wk].a[sid]=ME;S.offers=S.offers.filter(x=>x!==o);save();render();toast('Agora a tarefa é sua 💪')},
-  pinset(){const a=$('#pin1').value.trim(),c=$('#pin2').value.trim();if(!/^\d{4,6}$/.test(a)){toast('Use de 4 a 6 números');return}if(a!==c){toast('Os PINs não batem');return}S.cfg.pin=pinHash(a);LEADER=true;sessionStorage.setItem('limpeza-lider','1');save();render();toast('PIN criado ✓')},
-  unlock(){if(pinHash($('#pin').value.trim())===S.cfg.pin){LEADER=true;sessionStorage.setItem('limpeza-lider','1');render()}else toast('PIN errado')},
-  pinq(){if(pinHash($('#pinq').value.trim())===S.cfg.pin){LEADER=true;sessionStorage.setItem('limpeza-lider','1');closeSheet();const f=pendingLeader;pendingLeader=null;render();f&&f()}else toast('PIN errado')},
+  pinset(){if(!LEADER)return;const a=$('#pin1').value.trim(),c=$('#pin2').value.trim();if(!/^\d{4,6}$/.test(a)){toast('Use de 4 a 6 números');return}if(a!==c){toast('Os PINs não batem');return}S.cfg.pin=pinHash(a);save();closeSheet();render();toast('PIN trocado ✓')},
+  unlock(){if(pinOK($('#pin').value)){LEADER=true;sessionStorage.setItem('limpeza-lider','1');render()}else toast('PIN errado')},
+  pinq(){if(pinOK($('#pinq').value)){LEADER=true;sessionStorage.setItem('limpeza-lider','1');closeSheet();const f=pendingLeader;pendingLeader=null;render();f&&f()}else toast('PIN errado')},
   lock(){LEADER=false;sessionStorage.removeItem('limpeza-lider');render()},
-  pinreset(){ask('Trocar o PIN da líder?','Trocar',()=>{S.cfg.pin='';save();S.ui.tab='lider';render()})},
+  pinreset(){sheet(`<h3>Trocar o PIN da líder</h3><label class="f">PIN novo (4 a 6 números)</label><input class="tx" id="pin1" inputmode="numeric" maxlength="6" type="password" autocomplete="off"><label class="f">Repita o PIN novo</label><input class="tx" id="pin2" inputmode="numeric" maxlength="6" type="password" autocomplete="off"><button class="btn pri full" style="margin-top:12px" data-act="pinset">Salvar PIN novo</button>`)},
   check(b){const wk=wkOf(WK);const m=markOf(wk,b.dataset.sid);if(m){m.ok=Date.now();save();render()}},
   checkall(){const wk=wkOf(WK);S.marks.filter(m=>m.wk===wk&&!m.ok).forEach(m=>m.ok=Date.now());save();render();toast('Tudo conferido ⭐')},
   resort(){ask('Sortear de novo as tarefas que ainda não foram feitas?','Sortear',()=>{const wk=wkOf(WK);assign(wk,{keep:true,seed:(Math.random()*4294967295)>>>0});save();render();toast('Sorteado de novo 🎲')})},
