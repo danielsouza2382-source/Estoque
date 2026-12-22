@@ -121,7 +121,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='limpeza-v1',VERSAO='Versão 5 (22/12)';
+const KEY='limpeza-v1',VERSAO='Versão 6 (22/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -294,13 +294,11 @@ function vLider(){if(!S.cfg.pin)return `<div class="card"><h2>⭐ Área da líde
   h+=`<button class="btn full" data-act="lock">🔒 Sair da área da líder</button>`;
   return h}
 function vAjustes(){let h='';const L=LEADER;
-  h+=L?`<div class="banner" style="display:flex;align-items:center;gap:10px"><span style="flex:1">⭐ <b>Modo líder ligado.</b> Você pode mudar a equipe, as folgas e as tarefas.</span><button class="btn sm" data-act="lock">🔒 Sair</button></div>`
-      :`<div class="card"><h2>🔒 Mudanças só pela líder</h2><p class="muted" style="margin:0 0 10px">Equipe, folgas e tarefas só podem ser mudadas pela líder ou gerente, com o PIN.</p><button class="btn pri full" data-act="need">${S.cfg.pin?'⭐ Entrar como líder para editar':'⭐ Criar o PIN da líder'}</button></div>`;
-  h+=`<div class="card"><h2>👥 Equipe e folgas</h2><p class="muted" style="margin:0 0 6px">${L?'Toque nos dias de folga de cada pessoa (ficam em vermelho). Para mudar nome ou área, toque em Editar.':'Em vermelho, os dias de folga de cada pessoa.'}</p>${Object.keys(AREA).map(a=>`<h3>${a=='salao'?'🍽️':'🍳'} ${AREA[a]}</h3>`+S.team.filter(p=>(p.area||'cozinha')===a).map(p=>`<div class="li" data-pid="${p.id}" style="flex-wrap:wrap"><div class="t" style="flex:1 1 120px">${esc(p.name)}${p.on===false?' <small>fora da escala</small>':''}</div><div class="dw off">${[1,2,3,4,5,6,0].map(i=>`<button data-act="${L?'offday':'need'}" data-d="${i}" class="${(p.off||[]).includes(i)?'on':''}">${DIA[i]}</button>`).join('')}</div>${L?`<button class="btn sm" data-act="pedit">Editar</button>`:''}</div>`).join('')).join('')}${L?`<button class="btn full" style="margin-top:10px" data-act="padd">+ Pessoa</button>`:''}</div>`;
-  h+=`<div class="card"><h2>🧽 Tarefas</h2>${L?'':'<p class="muted" style="margin:0">Lista das tarefas de cada área.</p>'}${Object.keys(AREA).map(a=>`<h3>${AREA[a]}</h3>`+S.tasks.filter(t=>t.area===a).map(t=>`<div class="li" data-tid="${t.id}"><div class="t">${esc(t.name)}<small>${t.days&&t.days.length?t.days.slice().sort((x,y)=>((x+6)%7)-((y+6)%7)).map(i=>DIA[i]).join(', '):'1x na semana'}${(t.peso||1)>1?' · pesada (vale '+t.peso+')':''}</small></div>${L?`<button class="btn sm" data-act="tedit">Editar</button>`:''}</div>`).join('')).join('')}${L?`<button class="btn pri full" style="margin-top:10px" data-act="tadd">+ Nova tarefa</button><p class="muted" style="margin:8px 0 0">Tarefa nova entra no sorteio da semana na hora. Tarefa excluída sai da escala; o que já foi feito continua no histórico.</p>`:''}</div>`;
+  h+=`<div class="card"><h2>👥 Equipe e folgas</h2><p class="muted" style="margin:0 0 6px">Em vermelho, os dias de folga de cada pessoa.</p>${Object.keys(AREA).map(a=>`<h3>${a=='salao'?'🍽️':'🍳'} ${AREA[a]}</h3>`+S.team.filter(p=>(p.area||'cozinha')===a).map(p=>`<div class="li" data-pid="${p.id}" style="flex-wrap:wrap"><div class="t" style="flex:1 1 120px">${esc(p.name)}${p.on===false?' <small>fora da escala</small>':''}</div><div class="dw off">${[1,2,3,4,5,6,0].map(i=>`<button data-act="${L?'offday':'need'}" data-d="${i}" class="${(p.off||[]).includes(i)?'on':''}">${DIA[i]}</button>`).join('')}</div>${L?`<button class="btn sm" data-act="pedit">Editar</button>`:''}</div>`).join('')).join('')}${L?`<button class="btn full" style="margin-top:10px" data-act="padd">+ Pessoa</button>`:''}</div>`;
+  h+=`<div class="card"><h2>🧽 Tarefas</h2>${Object.keys(AREA).map(a=>`<h3>${AREA[a]}</h3>`+S.tasks.filter(t=>t.area===a).map(t=>`<div class="li" data-tid="${t.id}"><div class="t">${esc(t.name)}<small>${t.days&&t.days.length?t.days.slice().sort((x,y)=>((x+6)%7)-((y+6)%7)).map(i=>DIA[i]).join(', '):'1x na semana'}${(t.peso||1)>1?' · pesada (vale '+t.peso+')':''}</small></div>${L?`<button class="btn sm" data-act="tedit">Editar</button>`:''}</div>`).join('')).join('')}${L?`<button class="btn full" style="margin-top:10px" data-act="tadd">+ Nova tarefa</button>`:''}</div>`;
   h+=window.MS?window.MS.card():'';
   if(L)h+=`<div class="card"><h2>🔑 PIN da líder</h2><button class="btn" data-act="pinreset">Trocar PIN</button></div>`;
-  h+=`<div class="card"><h2>ℹ️ Sobre</h2><p class="muted" style="margin:0">${VERSAO}${ME?' · este aparelho: '+esc(pname(ME)):''}</p></div>`;
+  h+=`<div class="card"><h2>ℹ️ Sobre</h2><p class="muted" style="margin:0">${VERSAO}${ME?' · este aparelho: '+esc(pname(ME)):''}</p><p class="muted" style="margin:6px 0 0">${L?'⭐ modo líder · <a href="#" data-act="lock" style="color:inherit">sair</a>':'<a href="#" data-act="need" style="color:inherit">editar</a>'}</p></div>`;
   return h}
 
 /* ---------- folhas ---------- */
