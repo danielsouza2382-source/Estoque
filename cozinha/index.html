@@ -124,7 +124,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 /* abertura */
 #splash{position:fixed;inset:0;z-index:100;background:var(--y);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .35s}
 #splash.out{opacity:0;pointer-events:none}
-#splash svg{width:120px;height:120px}
+#splash svg{width:150px;height:150px}
 #splash .hat{animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
 #splash .badge{animation:pop .45s .35s cubic-bezier(.3,1.6,.5,1) both;transform-origin:170px 230px}
 #splash .tick{stroke-dasharray:200;stroke-dashoffset:200;animation:draw .35s .65s forwards}
@@ -138,7 +138,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 </head>
 <body>
 <div id="splash" onclick="this.remove()">
-  <svg viewBox="-260 -380 520 700"><g class="hat"><circle cx="-150" cy="-120" r="140"/><circle cx="0" cy="-200" r="170"/><circle cx="150" cy="-120" r="140"/><rect x="-220" y="-120" width="440" height="230"/><rect x="-200" y="140" width="400" height="150" rx="24"/><g fill="#ffd21f"><rect x="-104" y="-40" width="28" height="130" rx="14"/><rect x="-4" y="-40" width="28" height="130" rx="14"/><rect x="96" y="-40" width="28" height="130" rx="14"/></g></g><g class="badge"><circle cx="170" cy="230" r="178" fill="#ffd21f"/><circle cx="170" cy="230" r="154" fill="#121212"/><circle cx="170" cy="230" r="150" fill="#fff"/><path class="tick" d="M100 234 L152 286 L246 178" fill="none" stroke="#121212" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+  <svg viewBox="-330 -390 820 820"><g class="hat"><circle cx="-150" cy="-120" r="140"/><circle cx="0" cy="-200" r="170"/><circle cx="150" cy="-120" r="140"/><rect x="-220" y="-120" width="440" height="230"/><rect x="-200" y="140" width="400" height="150" rx="24"/><g fill="#ffd21f"><rect x="-104" y="-40" width="28" height="130" rx="14"/><rect x="-4" y="-40" width="28" height="130" rx="14"/><rect x="96" y="-40" width="28" height="130" rx="14"/></g></g><g class="badge"><circle cx="170" cy="230" r="178" fill="#ffd21f"/><circle cx="170" cy="230" r="154" fill="#121212"/><circle cx="170" cy="230" r="150" fill="#fff"/><path class="tick" d="M100 234 L152 286 L246 178" fill="none" stroke="#121212" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
   <h2>Cozinha</h2><p>inventário · delivery · embalagens · grill</p>
 </div>
 <header>
@@ -152,7 +152,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='cozinha-v1', VERSAO='Versão 7 (22/12)';
+const KEY='cozinha-v1', VERSAO='Versão 8 (22/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();

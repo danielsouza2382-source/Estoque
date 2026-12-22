@@ -44,9 +44,48 @@ main{padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
 .box input{width:22px;height:22px;accent-color:var(--ink);flex:none}
 .muted{color:var(--mut);font-size:13px;margin:6px 0 0}
 .btn{border:2px solid var(--ink);background:var(--y);border-radius:12px;padding:10px 14px;font:inherit;font-weight:800;font-size:15px;margin-top:10px;width:100%}
+
+/* abertura */
+#splash{position:fixed;inset:0;z-index:100;background:var(--y);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:opacity .45s ease,transform .45s ease}
+#splash.out{opacity:0;transform:scale(1.06);pointer-events:none}
+.sp-stage{position:relative;width:220px;height:220px}
+.sp-logo{width:220px;height:220px;display:block}
+.sp-gear{transform-origin:512px 512px;animation:spin 1.3s cubic-bezier(.2,.8,.2,1) both}
+.sp-hole{transform-origin:512px 512px;animation:pop .5s .15s cubic-bezier(.3,1.6,.5,1) both}
+.sp-m{transform-origin:512px 560px;animation:mup .55s .35s cubic-bezier(.3,1.5,.5,1) both}
+.sp-ic{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:16px;border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);opacity:0}
+.sp-ic.i1{animation:fly1 .7s .55s cubic-bezier(.25,1.4,.45,1) forwards}
+.sp-ic.i2{animation:fly2 .7s .65s cubic-bezier(.25,1.4,.45,1) forwards}
+.sp-ic.i3{animation:fly3 .7s .75s cubic-bezier(.25,1.4,.45,1) forwards}
+.sp-t{margin:104px 0 0;font-size:40px;font-weight:900;letter-spacing:-1px;animation:up .5s .5s both}
+.sp-s{margin:0;font-weight:800;font-size:14px;opacity:.7;animation:up .5s .65s both;letter-spacing:.3px}
+@keyframes spin{from{transform:rotate(-200deg) scale(.4);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
+@keyframes pop{from{transform:scale(0)}to{transform:none}}
+@keyframes mup{from{transform:translateY(60px) scale(.3);opacity:0}to{transform:none;opacity:1}}
+@keyframes fly1{from{transform:scale(.2);opacity:0}to{transform:translate(-92px,152px) rotate(-8deg);opacity:1}}
+@keyframes fly2{from{transform:scale(.2);opacity:0}to{transform:translate(0,164px);opacity:1}}
+@keyframes fly3{from{transform:scale(.2);opacity:0}to{transform:translate(92px,152px) rotate(8deg);opacity:1}}
+@keyframes up{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+/* entrada dos cartões */
+.app,.box{opacity:0;transform:translateY(16px)}
+body.go .app,body.go .box{animation:card .45s cubic-bezier(.25,1.3,.5,1) forwards}
+body.go .app:nth-child(1){animation-delay:.02s}body.go .app:nth-child(2){animation-delay:.09s}body.go .app:nth-child(3){animation-delay:.16s}
+body.go .box{animation-delay:.24s}
+@keyframes card{to{opacity:1;transform:none}}
+header .in img{transition:transform .5s}
+body.go header .in img{animation:hspin .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes hspin{from{transform:rotate(-120deg) scale(.6)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){#splash{display:none}.app,.box{opacity:1;transform:none}body.go .app,body.go .box,body.go header .in img{animation:none}}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+  <div class="sp-stage">
+    <svg class="sp-logo" viewBox="0 0 1024 1024"><g class="sp-gear" fill="#121212"><polygon points="823.6,439.0 912.1,449.1 912.1,574.9 823.6,585.0"/><polygon points="806.9,636.1 872.7,696.3 798.7,798.1 721.2,754.2"/><polygon points="677.7,785.8 695.5,873.1 575.8,911.9 538.9,830.9"/><polygon points="485.1,830.9 448.2,911.9 328.5,873.1 346.3,785.8"/><polygon points="302.8,754.2 225.3,798.1 151.3,696.3 217.1,636.1"/><polygon points="200.4,585.0 111.9,574.9 111.9,449.1 200.4,439.0"/><polygon points="217.1,387.9 151.3,327.7 225.3,225.9 302.8,269.8"/><polygon points="346.3,238.2 328.5,150.9 448.2,112.1 485.1,193.1"/><polygon points="538.9,193.1 575.8,112.1 695.5,150.9 677.7,238.2"/><polygon points="721.2,269.8 798.7,225.9 872.7,327.7 806.9,387.9"/><circle cx="512" cy="512" r="330"/></g><circle class="sp-hole" cx="512" cy="512" r="250" fill="#ffd21f"/><polygon class="sp-m" points="347,662 347,362 425,362 512,532 599,362 677,362 677,662 599,662 599,482 512,622 425,482 425,662" fill="#121212"/></svg>
+    <img class="sp-ic i1" src="bebidas/icons/icon-192.png" alt=""><img class="sp-ic i2" src="cozinha/icons/icon-192.png" alt=""><img class="sp-ic i3" src="limpeza/icons/icon-192.png" alt="">
+  </div>
+  <h2 class="sp-t">Monarca</h2><p class="sp-s">bebidas · cozinha · limpeza</p>
+</div>
 <header><div class="in" style="display:flex;align-items:center;gap:14px"><img src="icons/monarca-192.png" alt="" style="width:58px;height:58px;border-radius:16px;border:2px solid #121212;flex:none"><div><h1>Monarca</h1><p id="sub">Icaraí · o que você vai fazer agora?</p></div></div></header>
 <main>
   <div class="apps">
@@ -62,6 +101,13 @@ main{padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
   <div class="box" id="inst" hidden><b>Instalar no celular</b><p class="muted">Fica com ícone na tela inicial e abre mesmo sem internet.</p><button class="btn" id="instbtn">Instalar app</button></div>
 </main>
 <script>
+// abertura: mostra só quando o app é aberto (não quando volta pelo 🏠)
+(function(){const sp=document.getElementById('splash');const q=new URLSearchParams(location.search);
+  const go=()=>{document.body.classList.add('go')};
+  if(!sp)return go();
+  if(q.has('inicio')||matchMedia('(prefers-reduced-motion: reduce)').matches){sp.remove();return go()}
+  let done=false;const end=()=>{if(done)return;done=true;sp.classList.add('out');setTimeout(go,120);setTimeout(()=>sp.remove(),500)};
+  sp.addEventListener('click',end);setTimeout(end,1650)})();
 const J=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const pad=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const bd=(()=>{const d=new Date();if(d.getHours()<6)d.setDate(d.getDate()-1);return iso(d)})();
