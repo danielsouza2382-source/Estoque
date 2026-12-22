@@ -121,7 +121,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='limpeza-v1',VERSAO='Versão 3 (22/12)';
+const KEY='limpeza-v1',VERSAO='Versão 4 (22/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -292,9 +292,11 @@ function vLider(){if(!S.cfg.pin)return `<div class="card"><h2>⭐ Área da líde
   h+=`<button class="btn full" data-act="lock">🔒 Sair da área da líder</button>`;
   return h}
 function vAjustes(){let h='';const L=LEADER;
+  h+=L?`<div class="banner" style="display:flex;align-items:center;gap:10px"><span style="flex:1">⭐ <b>Modo líder ligado.</b> Você pode mudar a equipe, as folgas e as tarefas.</span><button class="btn sm" data-act="lock">🔒 Sair</button></div>`
+      :`<div class="card"><h2>🔒 Mudanças só pela líder</h2><p class="muted" style="margin:0 0 10px">Equipe, folgas e tarefas só podem ser mudadas pela líder ou gerente, com o PIN.</p><button class="btn pri full" data-act="need">${S.cfg.pin?'⭐ Entrar como líder para editar':'⭐ Criar o PIN da líder'}</button></div>`;
+  h+=`<div class="card"><h2>👥 Equipe e folgas</h2><p class="muted" style="margin:0 0 6px">${L?'Toque nos dias de folga de cada pessoa (ficam em vermelho). Para mudar nome ou área, toque em Editar.':'Em vermelho, os dias de folga de cada pessoa.'}</p>${Object.keys(AREA).map(a=>`<h3>${a=='salao'?'🍽️':'🍳'} ${AREA[a]}</h3>`+S.team.filter(p=>(p.area||'cozinha')===a).map(p=>`<div class="li" data-pid="${p.id}" style="flex-wrap:wrap"><div class="t" style="flex:1 1 120px">${esc(p.name)}${p.on===false?' <small>fora da escala</small>':''}</div><div class="dw off">${[1,2,3,4,5,6,0].map(i=>`<button data-act="${L?'offday':'need'}" data-d="${i}" class="${(p.off||[]).includes(i)?'on':''}">${DIA[i]}</button>`).join('')}</div>${L?`<button class="btn sm" data-act="pedit">Editar</button>`:''}</div>`).join('')).join('')}${L?`<button class="btn full" style="margin-top:10px" data-act="padd">+ Pessoa</button>`:''}</div>`;
+  h+=`<div class="card"><h2>🧽 Tarefas</h2>${L?'':'<p class="muted" style="margin:0">Lista das tarefas de cada área.</p>'}${Object.keys(AREA).map(a=>`<h3>${AREA[a]}</h3>`+S.tasks.filter(t=>t.area===a).map(t=>`<div class="li" data-tid="${t.id}"><div class="t">${esc(t.name)}<small>${t.days&&t.days.length?t.days.slice().sort((x,y)=>((x+6)%7)-((y+6)%7)).map(i=>DIA[i]).join(', '):'1x na semana'}${(t.peso||1)>1?' · pesada (vale '+t.peso+')':''}</small></div>${L?`<button class="btn sm" data-act="tedit">Editar</button>`:''}</div>`).join('')).join('')}${L?`<button class="btn pri full" style="margin-top:10px" data-act="tadd">+ Nova tarefa</button><p class="muted" style="margin:8px 0 0">Tarefa nova entra no sorteio da semana na hora. Tarefa excluída sai da escala; o que já foi feito continua no histórico.</p>`:''}</div>`;
   h+=window.MS?window.MS.card():'';
-  h+=`<div class="card"><h2>👥 Equipe e folgas</h2><p class="muted" style="margin:0 0 6px">${L?'Toque nos dias de folga de cada pessoa (ficam em vermelho).':'Só a líder pode mudar a equipe.'}</p>${Object.keys(AREA).map(a=>`<h3>${a=='salao'?'🍽️':'🍳'} ${AREA[a]}</h3>`+S.team.filter(p=>(p.area||'cozinha')===a).map(p=>`<div class="li" data-pid="${p.id}" style="flex-wrap:wrap"><div class="t" style="flex:1 1 120px">${esc(p.name)}${p.on===false?' <small>fora da escala</small>':''}</div><div class="dw off">${[1,2,3,4,5,6,0].map(i=>`<button data-act="${L?'offday':'need'}" data-d="${i}" class="${(p.off||[]).includes(i)?'on':''}">${DIA[i]}</button>`).join('')}</div>${L?`<button class="btn sm" data-act="pedit">Editar</button>`:''}</div>`).join('')).join('')}${L?`<button class="btn full" style="margin-top:10px" data-act="padd">+ Pessoa</button>`:''}</div>`;
-  h+=`<div class="card"><h2>🧽 Tarefas</h2>${Object.keys(AREA).map(a=>`<h3>${AREA[a]}</h3>`+S.tasks.filter(t=>t.area===a).map(t=>`<div class="li" data-tid="${t.id}"><div class="t">${esc(t.name)}<small>${t.days&&t.days.length?t.days.slice().sort((x,y)=>((x+6)%7)-((y+6)%7)).map(i=>DIA[i]).join(', '):'1x na semana'}${(t.peso||1)>1?' · pesada (vale '+t.peso+')':''}</small></div>${L?`<button class="btn sm" data-act="tedit">Editar</button>`:''}</div>`).join('')).join('')}${L?`<button class="btn full" style="margin-top:10px" data-act="tadd">+ Tarefa</button>`:''}</div>`;
   if(L)h+=`<div class="card"><h2>🔑 PIN da líder</h2><button class="btn" data-act="pinreset">Trocar PIN</button></div>`;
   h+=`<div class="card"><h2>ℹ️ Sobre</h2><p class="muted" style="margin:0">${VERSAO}${ME?' · este aparelho: '+esc(pname(ME)):''}</p></div>`;
   return h}
@@ -304,7 +306,7 @@ function sheet(html){$('#sheet').innerHTML=`<button class="x cls" data-act="clos
 function closeSheet(){document.body.classList.remove('sh')}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2000)}
 let askFn=null;function ask(msg,ok,fn){askFn=fn;sheet(`<h3>${msg}</h3><div class="row" style="margin-top:12px"><button class="btn pri" data-act="askok">${ok}</button><button class="btn" data-act="close">Cancelar</button></div>`)}
-function needLeader(fn){if(LEADER)return fn();sheet(`<h3>⭐ Só a líder</h3><p class="muted">Digite o PIN da líder para continuar.</p><input class="tx" id="pinq" inputmode="numeric" maxlength="6" type="password" autocomplete="off"><button class="btn pri full" style="margin-top:10px" data-act="pinq">Continuar</button>`);pendingLeader=fn;setTimeout(()=>$('#pinq')?.focus(),250)}
+function needLeader(fn){if(LEADER)return fn();if(!S.cfg.pin){S.ui.tab='lider';render();scrollTo(0,0);toast('Crie primeiro o PIN da líder');return}sheet(`<h3>⭐ Só a líder</h3><p class="muted">Digite o PIN da líder para continuar.</p><input class="tx" id="pinq" inputmode="numeric" maxlength="6" type="password" autocomplete="off"><button class="btn pri full" style="margin-top:10px" data-act="pinq">Continuar</button>`);pendingLeader=fn;setTimeout(()=>$('#pinq')?.focus(),250)}
 let pendingLeader=null;
 const pinHash=p=>String(hashN('monarca-pin|'+p));
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();return ok}}
@@ -355,7 +357,7 @@ const ACT={
   take(b){const wk=wkOf(0),sid=b.dataset.sid,o=offerOf(wk,sid);if(!o||!ME)return;S.weeks[wk].a[sid]=ME;S.offers=S.offers.filter(x=>x!==o);save();render();toast('Agora a tarefa é sua 💪')},
   pinset(){const a=$('#pin1').value.trim(),c=$('#pin2').value.trim();if(!/^\d{4,6}$/.test(a)){toast('Use de 4 a 6 números');return}if(a!==c){toast('Os PINs não batem');return}S.cfg.pin=pinHash(a);LEADER=true;sessionStorage.setItem('limpeza-lider','1');save();render();toast('PIN criado ✓')},
   unlock(){if(pinHash($('#pin').value.trim())===S.cfg.pin){LEADER=true;sessionStorage.setItem('limpeza-lider','1');render()}else toast('PIN errado')},
-  pinq(){if(pinHash($('#pinq').value.trim())===S.cfg.pin||!S.cfg.pin){LEADER=true;sessionStorage.setItem('limpeza-lider','1');closeSheet();const f=pendingLeader;pendingLeader=null;render();f&&f()}else toast('PIN errado')},
+  pinq(){if(pinHash($('#pinq').value.trim())===S.cfg.pin){LEADER=true;sessionStorage.setItem('limpeza-lider','1');closeSheet();const f=pendingLeader;pendingLeader=null;render();f&&f()}else toast('PIN errado')},
   lock(){LEADER=false;sessionStorage.removeItem('limpeza-lider');render()},
   pinreset(){ask('Trocar o PIN da líder?','Trocar',()=>{S.cfg.pin='';save();S.ui.tab='lider';render()})},
   check(b){const wk=wkOf(WK);const m=markOf(wk,b.dataset.sid);if(m){m.ok=Date.now();save();render()}},
@@ -374,9 +376,9 @@ const ACT={
   tpeso(b){sheetT.peso=+b.dataset.n;document.querySelectorAll('#tpw .chip').forEach(c=>c.classList.toggle('on',+c.dataset.n===sheetT.peso))},
   tsave(b){const nm=$('#tn').value.trim();if(!nm){toast('Digite o nome');return}let t=b.dataset.id?S.tasks.find(x=>x.id===b.dataset.id):null;
     if(!t){t={id:uid(),g:Math.max(0,...S.tasks.filter(x=>x.area===sheetT.area).map(x=>x.g||0))+1};S.tasks.push(t)}
-    Object.assign(t,{name:nm,area:sheetT.area,days:sheetT.days||[],peso:sheetT.peso||1,how:$('#thow').value.trim()});save();closeSheet();render()},
+    const ch=JSON.stringify([t.area,t.days])!==JSON.stringify([sheetT.area,sheetT.days||[]]);Object.assign(t,{name:nm,area:sheetT.area,days:sheetT.days||[],peso:sheetT.peso||1,how:$('#thow').value.trim()});if(ch){const wk=wkOf(0);const W=S.weeks[wk];if(W){for(const k in W.a)if(k.split('@')[0]===t.id&&!markOf(wk,k))delete W.a[k]}}ensure(wkOf(0));save();closeSheet();render();toast('Tarefa salva')},
   tmove(b){const i=S.tasks.findIndex(t=>t.id===b.dataset.id),t=S.tasks[i];let j=i+(+b.dataset.d);while(j>=0&&j<S.tasks.length&&S.tasks[j].area!==t.area)j+=(+b.dataset.d);if(j<0||j>=S.tasks.length)return;S.tasks.splice(i,1);S.tasks.splice(j,0,t);save();closeSheet();render()},
-  tdel(b){ask('Excluir esta tarefa?','Excluir',()=>{S.tasks=S.tasks.filter(t=>t.id!==b.dataset.id);save();render()})}
+  tdel(b){const t=S.tasks.find(x=>x.id===b.dataset.id);ask('Excluir a tarefa “'+esc(t?t.name:'')+'”?','Excluir',()=>{S.tasks=S.tasks.filter(x=>x.id!==b.dataset.id);[wkOf(0),wkOf(1)].forEach(wk=>{const W=S.weeks[wk];if(!W)return;for(const k in W.a)if(k.split('@')[0]===b.dataset.id&&!markOf(wk,k))delete W.a[k]});save();render();toast('Tarefa excluída')})}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.type==='checkbox')return;e.preventDefault();ACT[b.dataset.act]?.(b)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'){const id=document.activeElement?.id;if(id==='pin')ACT.unlock();if(id==='pinq')ACT.pinq();if(id==='pin2')ACT.pinset()}});
