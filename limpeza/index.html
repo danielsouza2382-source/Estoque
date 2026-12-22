@@ -121,7 +121,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='limpeza-v1',VERSAO='Versão 7 (22/12)';
+const KEY='limpeza-v1',VERSAO='Versão 8 (22/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -132,7 +132,7 @@ function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.im
 
 /* ---------- cadastro inicial ---------- */
 // dias: 0=dom 1=seg 2=ter 3=qua 4=qui 5=sex 6=sáb
-const TEAM0=[['Gabrielle',[1,4]],['Brenda',[1,3]],['Silas',[1,2]],['Taylane',[1,4]],['Anthony',[1,3]],['Beatriz',[2,3]],['Plácido',[2,3]],['Ezequiel',[2,4]],['Daniel',[3,4]],['Sônia',[6,0]]];
+const TEAM0=[['Gabrielle',[1,4]],['Brenda',[1,3]],['Silas',[1,2]],['Taylane',[1,4]],['Abreu',[1,3]],['Beatriz',[2,3]],['Plácido',[2,3]],['Ezequiel',[2,4]],['Daniel',[3,4]],['Sônia',[6,0]]];
 const TASKS0=[
  ['salao',1,'Geladeira Lata'],['salao',1,'Geladeira KS'],['salao',1,'Geladeira Monster'],
  ['salao',2,'Potes de Guardanapo'],['salao',2,'Estoque de Bebida'],
@@ -140,17 +140,18 @@ const TASKS0=[
  ['cozinha',1,'Freezer 1'],['cozinha',1,'Freezer 2'],['cozinha',1,'Freezer 3'],['cozinha',1,'Freezer 4'],
  ['cozinha',2,'Geladeira 1'],['cozinha',2,'Geladeira 2'],['cozinha',3,'Balcão de Carne'],['cozinha',4,'Balcão refrigerado'],['cozinha',5,'Coifa',[0],{qtd:2,turno:'abertura',excl:['Sônia']}],
  ['cozinha',6,'Bancada de Montagem'],['cozinha',6,'Bancada da Fritadeira'],['cozinha',7,'Bancada da Pia'],['cozinha',8,'Grade da Louça e escorredor de Talheres'],
- ['cozinha',9,'Prateleiras e Potes (cozinha e estoque)'],['cozinha',9,'Caixotes'],['cozinha',10,'Banheiro'],['cozinha',10,'Paredes'],['cozinha',10,'Lavar Lixeira']];
+ ['cozinha',9,'Prateleiras e Potes (cozinha)'],['cozinha',9,'Caixotes'],['cozinha',10,'Banheiro'],['cozinha',10,'Paredes'],['cozinha',10,'Lavar Lixeira']];
 const SALAO0=['daniel','silas','placido'];
 const areaOf0=n=>SALAO0.includes(norm(n))?'salao':'cozinha';
-function fresh(){return {v:3,team:TEAM0.map(([name,off])=>({id:uid(),name,off,on:true,area:areaOf0(name)})),tasks:[],cfg:{pin:'',store:'Icaraí'},weeks:{},marks:[],ui:{tab:'minhas',area:'salao'}}}
+function fresh(){return {v:4,team:TEAM0.map(([name,off])=>({id:uid(),name,off,on:true,area:areaOf0(name)})),tasks:[],cfg:{pin:'',store:'Icaraí'},weeks:{},marks:[],ui:{tab:'minhas',area:'salao'}}}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.team){S=fresh();S.tasks=TASKS0.map(([area,g,name,days,x])=>({id:uid(),area,g,name,days:days||[],peso:1,qtd:(x&&x.qtd)||1,turno:(x&&x.turno)||'',excl:x&&x.excl?S.team.filter(p=>x.excl.includes(p.name)).map(p=>p.id):[]}))}
 S.ui=S.ui||{tab:'minhas',area:'salao'};S.marks=S.marks||[];S.offers=S.offers||[];
 let MIG=false;
 /* PIN esquecido (22/12): apaga uma vez para a líder criar outro */
 if(S.cfg&&S.cfg.pinReset!==1){S.cfg.pin='';S.cfg.pinReset=1;sessionStorage.removeItem('limpeza-lider');try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}if((S.v||1)<2){S.team.forEach(p=>{if(!p.area)p.area=areaOf0(p.name)});S.v=2;MIG=true}
-if(S.v<3){const c=S.tasks.find(t=>norm(t.name)==='coifa');const so=S.team.find(p=>norm(p.name)==='sonia');if(c){c.days=[0];c.qtd=2;c.turno='abertura';c.excl=so?[so.id]:[]}S.v=3;MIG=true}S.weeks=S.weeks||{};S.cfg=S.cfg||{pin:'',store:'Icaraí'};
+if(S.v<3){const c=S.tasks.find(t=>norm(t.name)==='coifa');const so=S.team.find(p=>norm(p.name)==='sonia');if(c){c.days=[0];c.qtd=2;c.turno='abertura';c.excl=so?[so.id]:[]}S.v=3;MIG=true}
+if(S.v<4){const a=S.team.find(p=>/^ant+h?ony$/.test(norm(p.name)));if(a)a.name='Abreu';const t=S.tasks.find(t=>norm(t.name)==='prateleiras e potes (cozinha e estoque)');if(t)t.name='Prateleiras e Potes (cozinha)';S.v=4}S.weeks=S.weeks||{};S.cfg=S.cfg||{pin:'',store:'Icaraí'};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Sem espaço para salvar')}if(window.MS)window.MS.dirty()};
 let ME=localStorage.getItem('limpeza-me')||'';
 let LEADER=sessionStorage.getItem('limpeza-lider')==='1';
