@@ -121,7 +121,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='limpeza-v1',VERSAO='Versão 6 (22/12)';
+const KEY='limpeza-v1',VERSAO='Versão 7 (22/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -138,18 +138,19 @@ const TASKS0=[
  ['salao',2,'Potes de Guardanapo'],['salao',2,'Estoque de Bebida'],
  ['salao',3,'Lavar o Banheiro',[2,5]],['salao',4,'Lavar as Bandejas',[1,3,5,0]],['salao',5,'Lavar o Salão',[6]],
  ['cozinha',1,'Freezer 1'],['cozinha',1,'Freezer 2'],['cozinha',1,'Freezer 3'],['cozinha',1,'Freezer 4'],
- ['cozinha',2,'Geladeira 1'],['cozinha',2,'Geladeira 2'],['cozinha',3,'Balcão de Carne'],['cozinha',4,'Balcão refrigerado'],['cozinha',5,'Coifa'],
+ ['cozinha',2,'Geladeira 1'],['cozinha',2,'Geladeira 2'],['cozinha',3,'Balcão de Carne'],['cozinha',4,'Balcão refrigerado'],['cozinha',5,'Coifa',[0],{qtd:2,turno:'abertura',excl:['Sônia']}],
  ['cozinha',6,'Bancada de Montagem'],['cozinha',6,'Bancada da Fritadeira'],['cozinha',7,'Bancada da Pia'],['cozinha',8,'Grade da Louça e escorredor de Talheres'],
  ['cozinha',9,'Prateleiras e Potes (cozinha e estoque)'],['cozinha',9,'Caixotes'],['cozinha',10,'Banheiro'],['cozinha',10,'Paredes'],['cozinha',10,'Lavar Lixeira']];
 const SALAO0=['daniel','silas','placido'];
 const areaOf0=n=>SALAO0.includes(norm(n))?'salao':'cozinha';
-function fresh(){return {v:2,team:TEAM0.map(([name,off])=>({id:uid(),name,off,on:true,area:areaOf0(name)})),tasks:TASKS0.map(([area,g,name,days])=>({id:uid(),area,g,name,days:days||[],peso:1})),cfg:{pin:'',store:'Icaraí'},weeks:{},marks:[],ui:{tab:'minhas',area:'salao'}}}
+function fresh(){return {v:3,team:TEAM0.map(([name,off])=>({id:uid(),name,off,on:true,area:areaOf0(name)})),tasks:[],cfg:{pin:'',store:'Icaraí'},weeks:{},marks:[],ui:{tab:'minhas',area:'salao'}}}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!S.team)S=fresh();
+if(!S||!S.team){S=fresh();S.tasks=TASKS0.map(([area,g,name,days,x])=>({id:uid(),area,g,name,days:days||[],peso:1,qtd:(x&&x.qtd)||1,turno:(x&&x.turno)||'',excl:x&&x.excl?S.team.filter(p=>x.excl.includes(p.name)).map(p=>p.id):[]}))}
 S.ui=S.ui||{tab:'minhas',area:'salao'};S.marks=S.marks||[];S.offers=S.offers||[];
 let MIG=false;
 /* PIN esquecido (22/12): apaga uma vez para a líder criar outro */
-if(S.cfg&&S.cfg.pinReset!==1){S.cfg.pin='';S.cfg.pinReset=1;sessionStorage.removeItem('limpeza-lider');try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}if((S.v||1)<2){S.team.forEach(p=>{if(!p.area)p.area=areaOf0(p.name)});S.v=2;MIG=true}S.weeks=S.weeks||{};S.cfg=S.cfg||{pin:'',store:'Icaraí'};
+if(S.cfg&&S.cfg.pinReset!==1){S.cfg.pin='';S.cfg.pinReset=1;sessionStorage.removeItem('limpeza-lider');try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}if((S.v||1)<2){S.team.forEach(p=>{if(!p.area)p.area=areaOf0(p.name)});S.v=2;MIG=true}
+if(S.v<3){const c=S.tasks.find(t=>norm(t.name)==='coifa');const so=S.team.find(p=>norm(p.name)==='sonia');if(c){c.days=[0];c.qtd=2;c.turno='abertura';c.excl=so?[so.id]:[]}S.v=3;MIG=true}S.weeks=S.weeks||{};S.cfg=S.cfg||{pin:'',store:'Icaraí'};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Sem espaço para salvar')}if(window.MS)window.MS.dirty()};
 let ME=localStorage.getItem('limpeza-me')||'';
 let LEADER=sessionStorage.getItem('limpeza-lider')==='1';
@@ -174,7 +175,7 @@ const team=()=>S.team.filter(p=>p.on!==false);
 const person=id=>S.team.find(p=>p.id===id);
 const pname=id=>person(id)?.name||'—';
 const works=(p,date)=>!(p.off||[]).includes(dow(date));
-function slots(wk){const out=[];for(const t of S.tasks){if(!t.days||!t.days.length)out.push({id:t.id,t,date:null});else for(let i=0;i<7;i++){const d=addD(wk,i);if(t.days.includes(dow(d)))out.push({id:t.id+'@'+d,t,date:d})}}return out}
+function slots(wk){const out=[];for(const t of S.tasks){const q=Math.max(1,t.qtd||1),cp=(b,d)=>{for(let k=1;k<=q;k++)out.push({id:b+(k>1?'#'+k:''),t,date:d,k})};if(!t.days||!t.days.length)cp(t.id,null);else for(let i=0;i<7;i++){const d=addD(wk,i);if(t.days.includes(dow(d)))cp(t.id+'@'+d,d)}}return out}
 const markOf=(wk,sid)=>S.marks.find(m=>m.id===wk+'|'+sid);
 const offerOf=(wk,sid)=>S.offers.find(o=>o.id===wk+'|'+sid);
 /* pontos: no prazo vale 10 × peso, atrasada vale 5 × peso */
@@ -189,7 +190,7 @@ function assign(wk,opts={}){// opts.keep: mantém o que já foi feito; opts.seed
   ppl.forEach(p=>{load[p.id]=0});
   // histórico: quantas vezes cada pessoa fez cada tarefa (semanas anteriores)
   const hist={},lastWk=addD(wk,-7),last={},past={};const recent=Object.keys(S.weeks).filter(k=>k<wk).sort().slice(-8);
-  Object.keys(S.weeks).filter(k=>k<wk).forEach(k=>{const A=S.weeks[k].a||{};for(const s in A){const tid=s.split('@')[0],p=A[s];hist[p+'|'+tid]=(hist[p+'|'+tid]||0)+1;if(k===lastWk)last[p+'|'+tid]=1;if(recent.includes(k))past[p]=(past[p]||0)+1}});
+  Object.keys(S.weeks).filter(k=>k<wk).forEach(k=>{const A=S.weeks[k].a||{};for(const s in A){const tid=s.split(/[@#]/)[0],p=A[s];hist[p+'|'+tid]=(hist[p+'|'+tid]||0)+1;if(k===lastWk)last[p+'|'+tid]=1;if(recent.includes(k))past[p]=(past[p]||0)+1}});
   // quem pegou mais nas últimas semanas fica um pouco atrás na fila (compensa semanas desiguais)
   const avgPast={};ppl.forEach(p=>{const same=ppl.filter(q=>(q.area||'cozinha')===(p.area||'cozinha'));avgPast[p.id]=(past[p.id]||0)-same.reduce((t,q)=>t+(past[q.id]||0),0)/same.length});
   const fixed=new Set();
@@ -198,7 +199,7 @@ function assign(wk,opts={}){// opts.keep: mantém o que já foi feito; opts.seed
   const todo=sl.filter(s=>!fixed.has(s.id)).map(s=>({s,c:cand(s),r:R()}));
   // primeiro as vagas com menos gente disponível; depois as mais pesadas
   todo.sort((x,y)=>x.c.length-y.c.length||(y.s.t.peso||1)-(x.s.t.peso||1)||x.r-y.r);
-  for(const {s,c} of todo){if(!c.length){a[s.id]='';continue}
+  for(const {s,c:c0} of todo){const twin=sl.filter(x=>x.t===s.t&&x.date===s.date&&x.id!==s.id).map(x=>a[x.id]).filter(Boolean);const c=c0.filter(p=>!(s.t.excl||[]).includes(p.id)&&!twin.includes(p.id));if(!c.length){a[s.id]='';continue}
     let best=null,bs=1e9;
     for(const p of c){const k=p.id+'|'+s.t.id;
       const sc=(load[p.id]||0)*10+(avgPast[p.id]||0)*4+(hist[k]||0)*4+(last[k]?30:0)+(s.date?(dayLoad[p.id+s.date]||0)*6:0)+R()*3;
@@ -218,8 +219,9 @@ function rows(wk,filter){ensure(wk);const A=S.weeks[wk].a;const td=bdate();
 function areaMsg(area,wk=wkOf(WK)){ensure(wk);const A=S.weeks[wk].a;const out=[`Escala de Limpeza - *${AREA[area]} (${br(wk)} a ${br(addD(wk,6))})*`,''];
   const ts=S.tasks.filter(t=>t.area===area);let g=null;
   for(const t of ts){if(g!==null&&t.g!==g)out.push('');g=t.g;
-    if(!t.days||!t.days.length){const m=markOf(wk,t.id);out.push(`• ${t.name}: ${pname(A[t.id])}${m?' ✅':''}`)}
-    else{out.push(`• ${t.name}:`);for(let i=0;i<7;i++){const d=addD(wk,i);if(!t.days.includes(dow(d)))continue;const sid=t.id+'@'+d,m=markOf(wk,sid);out.push(`× ${DIAL[dow(d)]}: ${pname(A[sid])}${m?' ✅':''}`)}}}
+    const q=Math.max(1,t.qtd||1),ids=b=>Array.from({length:q},(_,k)=>b+(k?'#'+(k+1):'')),who=b=>ids(b).map(id=>pname(A[id])+(markOf(wk,id)?' ✅':'')).join(' e '),nm=t.name+(t.turno?` (${t.turno})`:'');
+    if(!t.days||!t.days.length)out.push(`• ${nm}: ${who(t.id)}`);
+    else{out.push(`• ${nm}:`);for(let i=0;i<7;i++){const d=addD(wk,i);if(!t.days.includes(dow(d)))continue;out.push(`× ${DIAL[dow(d)]}: ${who(t.id+'@'+d)}`)}}}
   return out.join('\n').trim()}
 function lembrete(wk=wkOf(0)){const R=rows(wk,null).filter(r=>!r.m&&(r.late||!r.date||r.date===bdate()));const by={};R.forEach(r=>{(by[r.p]=by[r.p]||[]).push(r)});
   const out=[`🧹 *LIMPEZA · pendentes* · ${DIA[dow(bdate())]}, ${br(bdate())}`,''];
@@ -245,12 +247,13 @@ function render(){
 }
 function avail(wk){const me=person(ME);if(!me)return [];ensure(wk);const A=S.weeks[wk].a,td=bdate();
   return S.offers.filter(o=>o.wk===wk&&o.by!==ME&&!markOf(wk,o.slot)).map(o=>{const s=slots(wk).find(x=>x.id===o.slot);return s&&A[o.slot]===o.by&&(me.area||'cozinha')===s.t.area&&(!s.date||(s.date>=td&&works(me,s.date)))?{...s,p:A[o.slot],o}:null}).filter(Boolean)}
+const tname=t=>t.name+(t.turno?' · '+t.turno:'');
 function tkHtml(r,mode){const area=`<span class="tag ${r.t.area=='salao'?'s':'c'}">${AREA[r.t.area]}</span>`;
   const when=r.date?`${DIAL[dow(r.date)]} ${br(r.date)}`:'durante a semana';
   const st=r.m?`feito ${r.m.by&&r.m.by!==r.p?'por '+esc(pname(r.m.by))+' ':''}às ${hhmm(r.m.done)}${r.m.date&&r.m.date!==bdate()?' de '+br(r.m.date):''}${r.m.ok?' · conferido ⭐':''}`:(r.late?'<b style="color:var(--red)">atrasada</b>':'');
   const of=offerOf(r.wk||wkOf(WK),r.id);
-  if(mode==='me')return `<div class="tk ${r.m?'done':r.late?'late':''}" data-sid="${r.id}"><div class="t" data-act="info" style="cursor:pointer"><b>${esc(r.t.name)}${r.t.how?' <span style="font-size:12px">ℹ️</span>':''}</b><small>${area} ${when}${st?' · '+st:''}${of&&!r.m?' · <b>oferecida para troca</b>':''}</small></div><button class="fz" data-act="done">${r.m?'↩︎ Desfazer':'✓ Feito'}</button></div>`;
-  return `<div class="tk ${r.m?'done':r.late?'late':''}" data-sid="${r.id}"><div class="t" data-act="info" style="cursor:pointer"><b>${esc(r.t.name)}${r.t.how?' <span style="font-size:12px">ℹ️</span>':''}</b><small>${r.date?'':'semana · '}${st||'pendente'}${of&&!r.m?' · 🙋 quer trocar':''}</small></div><button class="who ${r.p?'':'none'}" data-act="reassign">${r.p?esc(pname(r.p)):'sem ninguém'}</button><button class="ckb" data-act="done" aria-label="Marcar feito">✓</button></div>`}
+  if(mode==='me')return `<div class="tk ${r.m?'done':r.late?'late':''}" data-sid="${r.id}"><div class="t" data-act="info" style="cursor:pointer"><b>${esc(tname(r.t))}${r.t.how?' <span style="font-size:12px">ℹ️</span>':''}</b><small>${area} ${when}${st?' · '+st:''}${of&&!r.m?' · <b>oferecida para troca</b>':''}</small></div><button class="fz" data-act="done">${r.m?'↩︎ Desfazer':'✓ Feito'}</button></div>`;
+  return `<div class="tk ${r.m?'done':r.late?'late':''}" data-sid="${r.id}"><div class="t" data-act="info" style="cursor:pointer"><b>${esc(tname(r.t))}${r.t.how?' <span style="font-size:12px">ℹ️</span>':''}</b><small>${r.date?'':'semana · '}${st||'pendente'}${of&&!r.m?' · 🙋 quer trocar':''}</small></div><button class="who ${r.p?'':'none'}" data-act="reassign">${r.p?esc(pname(r.p)):'sem ninguém'}</button><button class="ckb" data-act="done" aria-label="Marcar feito">✓</button></div>`}
 function vMinhas(){const me=person(ME);
   if(!me)return `<div class="card"><h2>👋 Quem é você?</h2><p class="muted" style="margin:0 0 10px">Escolha seu nome uma vez. Este aparelho passa a mostrar as suas tarefas.</p><div class="people">${team().map(p=>`<button data-act="setme" data-id="${p.id}">${esc(p.name)}</button>`).join('')}</div></div>`;
   const wk=wkOf(0),td=bdate();const mine=rows(wk,(s,p)=>p===ME);
@@ -289,13 +292,13 @@ function vLider(){if(!S.cfg.pin)return `<div class="card"><h2>⭐ Área da líde
   h+=`<div class="card"><h2>⭐ Conferir</h2>${toCheck.length?toCheck.map(r=>`<div class="li"><div class="t">${esc(r.t.name)}<small>${esc(pname(r.m.by||r.p))} · ${r.date?DIA[dow(r.date)]+' '+br(r.date)+' · ':''}às ${hhmm(r.m.done)}</small></div><button class="btn sm" data-act="check" data-sid="${r.id}">✓ Conferido</button></div>`).join('')+`<button class="btn full" style="margin-top:8px" data-act="checkall">Conferir todas (${toCheck.length})</button>`:'<p class="muted">Nada esperando conferência.</p>'}</div>`;
   h+=`<div class="card"><h2>📤 Mandar no grupo</h2><div class="row"><button class="btn wa" data-act="msgwa" data-a="salao">Escala do salão</button><button class="btn wa" data-act="msgwa" data-a="cozinha">Escala da cozinha</button><button class="btn" data-act="lembrete">🔔 Lembrete dos pendentes</button><button class="btn" data-act="resumo">📊 Resumo para a gerente</button></div></div>`;
   {const ks=Object.keys(S.weeks).filter(k=>k<=wkOf(0)).sort().slice(-8);const tot=S.tasks.length;
-   h+=`<div class="card"><h2>🔄 Rodízio (últimas ${ks.length} semanas)</h2><p class="muted" style="margin:0 0 6px">Quantas tarefas diferentes da sua área cada pessoa já fez. Quando a barra enche, a pessoa já passou por todas.</p>${team().map(p=>{const set=new Set();const own=S.tasks.filter(t=>t.area===(p.area||'cozinha')).map(t=>t.id);const tot=own.length;ks.forEach(k=>{const A=S.weeks[k].a||{};for(const x in A)if(A[x]===p.id&&own.includes(x.split('@')[0]))set.add(x.split('@')[0])});return `<div class="li"><div class="t">${esc(p.name)} <small style="display:inline">${AREA[p.area||'cozinha']}</small><div class="bar" style="margin:4px 0 0"><b style="width:${tot?set.size/tot*100:0}%"></b></div></div><b>${set.size}/${tot}</b></div>`}).join('')}</div>`}
+   h+=`<div class="card"><h2>🔄 Rodízio (últimas ${ks.length} semanas)</h2><p class="muted" style="margin:0 0 6px">Quantas tarefas diferentes da sua área cada pessoa já fez. Quando a barra enche, a pessoa já passou por todas.</p>${team().map(p=>{const set=new Set();const own=S.tasks.filter(t=>t.area===(p.area||'cozinha')).map(t=>t.id);const tot=own.length;ks.forEach(k=>{const A=S.weeks[k].a||{};for(const x in A)if(A[x]===p.id&&own.includes(x.split(/[@#]/)[0]))set.add(x.split(/[@#]/)[0])});return `<div class="li"><div class="t">${esc(p.name)} <small style="display:inline">${AREA[p.area||'cozinha']}</small><div class="bar" style="margin:4px 0 0"><b style="width:${tot?set.size/tot*100:0}%"></b></div></div><b>${set.size}/${tot}</b></div>`}).join('')}</div>`}
   h+=`<div class="card"><h2>🎲 Sorteio</h2><p class="muted" style="margin:0 0 8px">A escala é sorteada sozinha toda semana, respeitando as folgas, dividindo as tarefas por igual e fazendo todo mundo passar por todas as tarefas com o tempo.</p><button class="btn pri full" data-act="resort">🎲 Sortear de novo o que falta</button>${WK==0?`<button class="btn full" style="margin-top:8px" data-act="nextwk">Ver a escala da próxima semana</button>`:''}</div>`;
   h+=`<button class="btn full" data-act="lock">🔒 Sair da área da líder</button>`;
   return h}
 function vAjustes(){let h='';const L=LEADER;
   h+=`<div class="card"><h2>👥 Equipe e folgas</h2><p class="muted" style="margin:0 0 6px">Em vermelho, os dias de folga de cada pessoa.</p>${Object.keys(AREA).map(a=>`<h3>${a=='salao'?'🍽️':'🍳'} ${AREA[a]}</h3>`+S.team.filter(p=>(p.area||'cozinha')===a).map(p=>`<div class="li" data-pid="${p.id}" style="flex-wrap:wrap"><div class="t" style="flex:1 1 120px">${esc(p.name)}${p.on===false?' <small>fora da escala</small>':''}</div><div class="dw off">${[1,2,3,4,5,6,0].map(i=>`<button data-act="${L?'offday':'need'}" data-d="${i}" class="${(p.off||[]).includes(i)?'on':''}">${DIA[i]}</button>`).join('')}</div>${L?`<button class="btn sm" data-act="pedit">Editar</button>`:''}</div>`).join('')).join('')}${L?`<button class="btn full" style="margin-top:10px" data-act="padd">+ Pessoa</button>`:''}</div>`;
-  h+=`<div class="card"><h2>🧽 Tarefas</h2>${Object.keys(AREA).map(a=>`<h3>${AREA[a]}</h3>`+S.tasks.filter(t=>t.area===a).map(t=>`<div class="li" data-tid="${t.id}"><div class="t">${esc(t.name)}<small>${t.days&&t.days.length?t.days.slice().sort((x,y)=>((x+6)%7)-((y+6)%7)).map(i=>DIA[i]).join(', '):'1x na semana'}${(t.peso||1)>1?' · pesada (vale '+t.peso+')':''}</small></div>${L?`<button class="btn sm" data-act="tedit">Editar</button>`:''}</div>`).join('')).join('')}${L?`<button class="btn full" style="margin-top:10px" data-act="tadd">+ Nova tarefa</button>`:''}</div>`;
+  h+=`<div class="card"><h2>🧽 Tarefas</h2>${Object.keys(AREA).map(a=>`<h3>${AREA[a]}</h3>`+S.tasks.filter(t=>t.area===a).map(t=>`<div class="li" data-tid="${t.id}"><div class="t">${esc(t.name)}<small>${t.days&&t.days.length?t.days.slice().sort((x,y)=>((x+6)%7)-((y+6)%7)).map(i=>DIA[i]).join(', '):'1x na semana'}${(t.qtd||1)>1?' · '+t.qtd+' pessoas':''}${t.turno?' · '+esc(t.turno):''}${(t.peso||1)>1?' · pesada (vale '+t.peso+')':''}${(t.excl||[]).length?' · sem '+esc(t.excl.map(pname).join(', ')):''}</small></div>${L?`<button class="btn sm" data-act="tedit">Editar</button>`:''}</div>`).join('')).join('')}${L?`<button class="btn full" style="margin-top:10px" data-act="tadd">+ Nova tarefa</button>`:''}</div>`;
   h+=window.MS?window.MS.card():'';
   if(L)h+=`<div class="card"><h2>🔑 PIN da líder</h2><button class="btn" data-act="pinreset">Trocar PIN</button></div>`;
   h+=`<div class="card"><h2>ℹ️ Sobre</h2><p class="muted" style="margin:0">${VERSAO}${ME?' · este aparelho: '+esc(pname(ME)):''}</p><p class="muted" style="margin:6px 0 0">${L?'⭐ modo líder · <a href="#" data-act="lock" style="color:inherit">sair</a>':'<a href="#" data-act="need" style="color:inherit">editar</a>'}</p></div>`;
@@ -317,6 +320,9 @@ function personSheet(p){p=p||{name:'',off:[],on:true,area:'cozinha'};sheetA=p.ar
 function taskSheet(t){t=t||{name:'',area:S.ui.area||'salao',days:[],peso:1,g:99};sheet(`<h3>${t.id?'Editar tarefa':'Nova tarefa'}</h3><label class="f">Nome</label><input class="tx" id="tn" value="${esc(t.name)}">
   <label class="f">Lugar (só para separar as mensagens)</label><div class="chips" id="tar">${Object.keys(AREA).map(a=>`<button class="chip ${t.area==a?'on':''}" data-act="tarea" data-a="${a}">${AREA[a]}</button>`).join('')}</div>
   <label class="f">Quando</label><p class="muted" style="margin:0 0 6px">Sem nenhum dia marcado = 1 vez na semana, no dia que a pessoa quiser.</p><div class="dw" id="tdw">${[1,2,3,4,5,6,0].map(i=>`<button data-act="tday" data-d="${i}" class="${(t.days||[]).includes(i)?'on':''}">${DIA[i]}</button>`).join('')}</div>
+  <label class="f">Quantas pessoas</label><div class="chips" id="tqt">${[1,2,3].map(n=>`<button class="chip ${(t.qtd||1)==n?'on':''}" data-act="tqtd" data-n="${n}">${n}</button>`).join('')}</div>
+  <label class="f">Turno (opcional)</label><input class="tx" id="ttu" value="${esc(t.turno||'')}" placeholder="ex.: abertura, fechamento">
+  <label class="f">Quem não faz esta tarefa</label><div class="chips" id="tex">${team().map(p=>`<button class="chip ${(t.excl||[]).includes(p.id)?'on':''}" data-act="texcl" data-id="${p.id}">${esc(p.name)}</button>`).join('')}</div>
   <label class="f">Como fazer (opcional)</label><textarea class="tx" id="thow" rows="4" placeholder="ex.: tirar tudo, lavar com desengordurante, secar e organizar por validade" style="width:100%;border:2px solid #121212;border-radius:12px;padding:10px 12px;font:inherit;font-size:15px">${esc(t.how||'')}</textarea>
   <label class="f">Peso no rodízio</label><div class="chips" id="tpw">${[1,2,3].map(n=>`<button class="chip ${(t.peso||1)==n?'on':''}" data-act="tpeso" data-n="${n}">${n==1?'normal':n==2?'pesada (vale 2)':'muito pesada (vale 3)'}</button>`).join('')}</div>
   <button class="btn pri full" style="margin-top:12px" data-act="tsave" data-id="${t.id||''}">Salvar</button>${t.id?`<div class="row" style="margin-top:8px"><button class="btn" data-act="tmove" data-id="${t.id}" data-d="-1">↑ Subir</button><button class="btn" data-act="tmove" data-id="${t.id}" data-d="1">↓ Descer</button><button class="btn red" data-act="tdel" data-id="${t.id}">Excluir</button></div>`:''}`);
@@ -338,7 +344,7 @@ const ACT={
   area(b){S.ui.area=b.dataset.a;save();render()},
   done(b){toggleDone(b.closest('[data-sid]').dataset.sid)},
   reassign(b){const sid=b.closest('[data-sid]').dataset.sid;needLeader(()=>{const wk=wkOf(WK),s=slots(wk).find(x=>x.id===sid);const A=S.weeks[wk].a;
-    const ppl=team().filter(p=>(p.area||'cozinha')===s.t.area&&(s.date?works(p,s.date):true));const cnt=p=>slots(wk).filter(x=>A[x.id]===p.id).length;
+    const ppl=team().filter(p=>(p.area||'cozinha')===s.t.area&&!(s.t.excl||[]).includes(p.id)&&(s.date?works(p,s.date):true));const cnt=p=>slots(wk).filter(x=>A[x.id]===p.id).length;
     sheet(`<h3>${esc(s.t.name)}</h3><p class="muted">${s.date?DIAL[dow(s.date)]+' '+br(s.date)+' · só aparece quem trabalha nesse dia':'Durante a semana'}</p>${ppl.map(p=>`<div class="li"><div class="t">${esc(p.name)}<small>${cnt(p)} tarefa(s) nesta semana</small></div><button class="btn sm ${A[sid]===p.id?'pri':''}" data-act="setp" data-sid="${sid}" data-id="${p.id}">${A[sid]===p.id?'✓ Atual':'Escolher'}</button></div>`).join('')}`)})},
   setp(b){const wk=wkOf(WK);S.weeks[wk].a[b.dataset.sid]=b.dataset.id;S.offers=S.offers.filter(o=>o.id!==wk+'|'+b.dataset.sid);save();closeSheet();render();toast('Trocado para '+pname(b.dataset.id))},
   msgcopy(b){copyTxt(areaMsg(b.dataset.a)).then(ok=>toast(ok?'Escala copiada ✓':'Não consegui copiar'))},
@@ -346,7 +352,7 @@ const ACT={
   lembrete(){wa(lembrete())},
   resumo(){wa(resumo())},
   info(b){const sid=b.dataset.sid2||b.closest('[data-sid]')?.dataset.sid;if(!sid)return;const wk=b.dataset.sid2?wkOf(0):wkOf(S.ui.tab==='minhas'?0:WK);ensure(wk);const s=slots(wk).find(x=>x.id===sid);if(!s)return;const A=S.weeks[wk].a,m=markOf(wk,sid),of=offerOf(wk,sid);
-    const past=Object.keys(S.weeks).filter(k=>k<wk).sort().slice(-6).reverse().map(k=>{const B=S.weeks[k].a||{};const who=[...new Set(Object.keys(B).filter(x=>x.split('@')[0]===s.t.id).map(x=>pname(B[x])))];return who.length?`<div class="li"><div class="t">${br(k)}</div><span>${esc(who.join(', '))}</span></div>`:''}).join('');
+    const past=Object.keys(S.weeks).filter(k=>k<wk).sort().slice(-6).reverse().map(k=>{const B=S.weeks[k].a||{};const who=[...new Set(Object.keys(B).filter(x=>x.split(/[@#]/)[0]===s.t.id).map(x=>pname(B[x])))];return who.length?`<div class="li"><div class="t">${br(k)}</div><span>${esc(who.join(', '))}</span></div>`:''}).join('');
     const mine=A[sid]===ME&&!m;
     sheet(`<h3>${esc(s.t.name)}</h3><p class="muted" style="margin:0">${AREA[s.t.area]} · ${s.date?DIAL[dow(s.date)]+' '+br(s.date):'1x durante a semana'} · com <b>${esc(pname(A[sid]))}</b>${m?' · ✅ feita':''}</p>
     ${s.t.how?`<div class="banner" style="margin-top:10px;white-space:pre-wrap"><b>Como fazer</b>\n${esc(s.t.how)}</div>`:''}
@@ -373,12 +379,14 @@ const ACT={
   tadd(){taskSheet()},tedit(b){taskSheet(S.tasks.find(t=>t.id===b.closest('[data-tid]').dataset.tid))},
   tarea(b){sheetT.area=b.dataset.a;document.querySelectorAll('#tar .chip').forEach(c=>c.classList.toggle('on',c.dataset.a===sheetT.area))},
   tday(b){const d=+b.dataset.d;sheetT.days=sheetT.days||[];const i=sheetT.days.indexOf(d);if(i>=0)sheetT.days.splice(i,1);else sheetT.days.push(d);b.classList.toggle('on')},
+  tqtd(b){sheetT.qtd=+b.dataset.n;document.querySelectorAll('#tqt .chip').forEach(c=>c.classList.toggle('on',+c.dataset.n===sheetT.qtd))},
+  texcl(b){const id=b.dataset.id;sheetT.excl=sheetT.excl||[];const i=sheetT.excl.indexOf(id);if(i>=0)sheetT.excl.splice(i,1);else sheetT.excl.push(id);b.classList.toggle('on')},
   tpeso(b){sheetT.peso=+b.dataset.n;document.querySelectorAll('#tpw .chip').forEach(c=>c.classList.toggle('on',+c.dataset.n===sheetT.peso))},
   tsave(b){const nm=$('#tn').value.trim();if(!nm){toast('Digite o nome');return}let t=b.dataset.id?S.tasks.find(x=>x.id===b.dataset.id):null;
     if(!t){t={id:uid(),g:Math.max(0,...S.tasks.filter(x=>x.area===sheetT.area).map(x=>x.g||0))+1};S.tasks.push(t)}
-    const ch=JSON.stringify([t.area,t.days])!==JSON.stringify([sheetT.area,sheetT.days||[]]);Object.assign(t,{name:nm,area:sheetT.area,days:sheetT.days||[],peso:sheetT.peso||1,how:$('#thow').value.trim()});if(ch){const wk=wkOf(0);const W=S.weeks[wk];if(W){for(const k in W.a)if(k.split('@')[0]===t.id&&!markOf(wk,k))delete W.a[k]}}ensure(wkOf(0));save();closeSheet();render();toast('Tarefa salva')},
+    const ch=JSON.stringify([t.area,t.days,t.qtd||1,t.excl||[]])!==JSON.stringify([sheetT.area,sheetT.days||[],sheetT.qtd||1,sheetT.excl||[]]);Object.assign(t,{name:nm,area:sheetT.area,days:sheetT.days||[],peso:sheetT.peso||1,qtd:sheetT.qtd||1,excl:sheetT.excl||[],turno:$('#ttu').value.trim(),how:$('#thow').value.trim()});if(ch){const wk=wkOf(0);const W=S.weeks[wk];if(W){for(const k in W.a)if(k.split(/[@#]/)[0]===t.id&&!markOf(wk,k))delete W.a[k]}}ensure(wkOf(0));save();closeSheet();render();toast('Tarefa salva')},
   tmove(b){const i=S.tasks.findIndex(t=>t.id===b.dataset.id),t=S.tasks[i];let j=i+(+b.dataset.d);while(j>=0&&j<S.tasks.length&&S.tasks[j].area!==t.area)j+=(+b.dataset.d);if(j<0||j>=S.tasks.length)return;S.tasks.splice(i,1);S.tasks.splice(j,0,t);save();closeSheet();render()},
-  tdel(b){const t=S.tasks.find(x=>x.id===b.dataset.id);ask('Excluir a tarefa “'+esc(t?t.name:'')+'”?','Excluir',()=>{S.tasks=S.tasks.filter(x=>x.id!==b.dataset.id);[wkOf(0),wkOf(1)].forEach(wk=>{const W=S.weeks[wk];if(!W)return;for(const k in W.a)if(k.split('@')[0]===b.dataset.id&&!markOf(wk,k))delete W.a[k]});save();render();toast('Tarefa excluída')})}
+  tdel(b){const t=S.tasks.find(x=>x.id===b.dataset.id);ask('Excluir a tarefa “'+esc(t?t.name:'')+'”?','Excluir',()=>{S.tasks=S.tasks.filter(x=>x.id!==b.dataset.id);[wkOf(0),wkOf(1)].forEach(wk=>{const W=S.weeks[wk];if(!W)return;for(const k in W.a)if(k.split(/[@#]/)[0]===b.dataset.id&&!markOf(wk,k))delete W.a[k]});save();render();toast('Tarefa excluída')})}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.type==='checkbox')return;e.preventDefault();ACT[b.dataset.act]?.(b)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'){const id=document.activeElement?.id;if(id==='pin')ACT.unlock();if(id==='pinq')ACT.pinq();if(id==='pin2')ACT.pinset()}});
