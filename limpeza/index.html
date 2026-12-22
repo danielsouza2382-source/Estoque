@@ -121,7 +121,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='limpeza-v1',VERSAO='Versão 4 (22/12)';
+const KEY='limpeza-v1',VERSAO='Versão 5 (22/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -147,7 +147,9 @@ function fresh(){return {v:2,team:TEAM0.map(([name,off])=>({id:uid(),name,off,on
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.team)S=fresh();
 S.ui=S.ui||{tab:'minhas',area:'salao'};S.marks=S.marks||[];S.offers=S.offers||[];
-let MIG=false;if((S.v||1)<2){S.team.forEach(p=>{if(!p.area)p.area=areaOf0(p.name)});S.v=2;MIG=true}S.weeks=S.weeks||{};S.cfg=S.cfg||{pin:'',store:'Icaraí'};
+let MIG=false;
+/* PIN esquecido (22/12): apaga uma vez para a líder criar outro */
+if(S.cfg&&S.cfg.pinReset!==1){S.cfg.pin='';S.cfg.pinReset=1;sessionStorage.removeItem('limpeza-lider');try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}if((S.v||1)<2){S.team.forEach(p=>{if(!p.area)p.area=areaOf0(p.name)});S.v=2;MIG=true}S.weeks=S.weeks||{};S.cfg=S.cfg||{pin:'',store:'Icaraí'};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Sem espaço para salvar')}if(window.MS)window.MS.dirty()};
 let ME=localStorage.getItem('limpeza-me')||'';
 let LEADER=sessionStorage.getItem('limpeza-lider')==='1';
