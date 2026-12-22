@@ -25,6 +25,14 @@ function hash(s) { // cyrb53
 const rnd = n => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', b = new Uint8Array(n); crypto.getRandomValues(b); return [...b].map(x => a[x % a.length]).join(''); };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+// hoje: "às 19:40"; antes: "ontem às 23:10" ou "dom, 20/12 às 23:10"
+const quando = t => {
+  const d = new Date(t), h = new Date(), dia = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const n = Math.round((dia(h) - dia(d)) / 864e5);
+  if (n === 0) return 'às ' + hhmm(t);
+  if (n === 1) return 'ontem às ' + hhmm(t);
+  return ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getDay()] + ', ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ' às ' + hhmm(t);
+};
 
 export function create(A) {
   // A = { app, keys:[{k}|{k,each:true}|{k,coll:'campoId',sort}], getS, persist, rerender, toast, pristine(id,v), afterRemote(), cls:{card,h,btn,pri,gh,input,note} }
@@ -103,7 +111,8 @@ export function create(A) {
       else if (localPr && !remotePr) take = true;
       else take = (d.t || 0) >= (chgT[id] || lastEdit || 0);
       if (take) { applyDoc(id, d.j); meta.base[id] = rh; changed = true; if (d.nm && d.by !== dev) who.add(d.nm); }
-      if ((d.t || 0) > st.last) { st.last = d.t || 0; st.lastBy = d.nm || ''; }
+      if (!remotePr && (d.t || 0) > st.last) { // contagem em branco criada sozinha não conta como mudança
+        st.last = d.t || 0; st.lastBy = d.nm || ''; }
     }
     if (firstPull) {
       firstPull = false; meta.joined = true;
@@ -150,7 +159,9 @@ export function create(A) {
     if (n) batches.push(b);
     if (!batches.length) return;
     for (const [id, h] of done) { if (h == null) delete meta.base[id]; else meta.base[id] = h; delete chgT[id]; }
-    st.last = now; st.lastBy = sh.name || ''; saveMeta(); status();
+    // só conta como mudança se alguém mexeu mesmo (a contagem em branco do dia novo não conta)
+    if (done.some(([id, h]) => h == null || !pristine(id, loc[id]))) { st.last = now; st.lastBy = sh.name || ''; }
+    saveMeta(); status();
     Promise.all(batches.map(x => x.commit())).then(() => { st.err = ''; status(); }).catch(e => {
       st.err = 'Não consegui enviar: ' + (e && e.code || e && e.message || e);
       for (const [id] of done) delete meta.base[id]; saveMeta(); status();
@@ -186,7 +197,7 @@ export function create(A) {
     if (st.busy) return '⏳ Ligando…';
     if (st.err) return '⚠️ ' + esc(st.err);
     if (firstPull) return '⏳ Baixando os dados da loja… (precisa de internet)';
-    const l = st.last ? ' · última mudança ' + hhmm(st.last) + (st.lastBy ? ' por ' + esc(st.lastBy) : '') : '';
+    const l = st.last ? ' · última mudança ' + quando(st.last) + (st.lastBy ? ' por ' + esc(st.lastBy) : '') : '';
     return (st.online ? '🟢 Sincronizado' : '🟡 Sem internet agora: as mudanças vão quando a conexão voltar') + l;
   }
   function card() {

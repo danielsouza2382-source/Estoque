@@ -28,6 +28,7 @@ header{position:sticky;top:0;z-index:20;background:var(--y);padding:calc(env(saf
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:900px;margin:10px auto 0}
 .seg button{border:2px solid var(--ink);background:#fff;border-radius:14px;padding:4px 2px;font-weight:800;font-size:12.5px;white-space:nowrap;display:flex;flex-direction:column;align-items:center;line-height:1.25;min-width:0;overflow:hidden}
 .seg button i{font-style:normal;font-size:17px}
+@media (max-width:480px){.seg button{font-size:clamp(9.5px,3vw,12.5px);letter-spacing:-.2px}}
 @media (min-width:600px){.seg button{flex-direction:row;justify-content:center;gap:6px;border-radius:999px;padding:7px 10px;font-size:14px}}
 .seg button.on{background:var(--ink);color:var(--y)}
 main{max-width:900px;margin:0 auto;padding:12px 12px calc(96px + env(safe-area-inset-bottom))}
@@ -152,7 +153,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='cozinha-v1', VERSAO='Versão 8 (22/12)';
+const KEY='cozinha-v1', VERSAO='Versão 9 (22/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -518,7 +519,7 @@ function vEnviar(){const d=D(),o=S.opts[S.cur],p=progress();let h='';
   h+=`<div class="card"><h2>Incluir na mensagem</h2>${[['nec','🚨 Necessário (lista de falta)'],['ab','📥 Abastecido'],['desp','🗑️ Desperdício']].filter(([k])=>k!='ab'||L().fmt=='grill').map(([k,t])=>`<label class="tog"><input type="checkbox" data-act="opt" data-k="${k}" ${o[k]?'checked':''}>${t}</label>`).join('')}</div>`;
   h+=`<div class="card"><h2>Mensagem</h2><pre class="msg" id="msg">${esc(message())}</pre><div class="row" style="margin-top:10px"><button class="btn pri" data-act="copy">📋 Copiar</button><button class="btn wa" data-act="wa">Enviar no WhatsApp</button></div><p class="muted" style="margin:8px 0 0">Ao copiar ou enviar, a contagem fica salva no Histórico.${d.sent?' ✅ Já salva hoje.':''}</p></div>`;
   return h}
-function vHist(){const hs=histOf(S.cur);let h=`<div class="card"><h2>📥 Importar mensagem</h2><p class="muted" style="margin:0 0 8px">Cole uma mensagem do grupo (inventário, embalagens ou grill). O app reconhece a lista e a data e guarda no histórico.</p><button class="btn pri full" data-act="import">Colar mensagem</button></div>`;
+function vHist(){const hs=histOf(S.cur);let h=(window.MS?window.MS.card():'')+`<div class="card"><h2>📥 Importar mensagem</h2><p class="muted" style="margin:0 0 8px">Cole uma mensagem do grupo (inventário, embalagens ou grill). O app reconhece a lista e a data e guarda no histórico.</p><button class="btn pri full" data-act="import">Colar mensagem</button></div>`;
   h+=`<div class="card"><h2>🕘 ${esc(L().name)}</h2>${hs.length?hs.map(x=>{const fz=items().filter(i=>x.vals[i.id]&&status(i,x.vals[i.id])=='zero').length;return `<div class="li"><div class="t">${wd(x.date)}, ${br(x.date,1)}<small>${fz} em falta · ${(x.desp||[]).length} desperdício(s)${x.imp?' · importada':''}</small></div><button class="btn sm" data-act="hview" data-id="${x.id}">Ver</button></div>`}).join(''):'<p class="muted">Nenhuma contagem salva ainda.</p>'}</div>`;
   return h}
 function vAjustes(){const l=L();let h=`<div class="card"><h2>⚙️ Geral</h2><label class="f">Nome da loja (vai na mensagem)</label><input class="tx" id="store" value="${esc(S.store)}"></div>`;
@@ -685,7 +686,7 @@ render();
 import('../sync.js').then(m=>{window.MS=m.create({app:'cozinha',keys:[{k:'lists'},{k:'order'},{k:'opts'},{k:'store'},{k:'drafts',each:true},{k:'hist',coll:'id'}],
   getS:()=>S,persist:()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},rerender:()=>render(),toast:t=>toast(t),
   pristine:(id,v)=>id.startsWith('drafts.')&&!!v&&!v.sent&&!Object.values(v.vals||{}).some(x=>x&&x.ok)&&!(v.desp||[]).length&&!(v.ab||[]).length,
-  cls:{card:'card',h:'h2',btn:'btn',pri:'pri',gh:'',note:'muted'}});if(S.tab==='ajustes')render();}).catch(()=>{});
+  cls:{card:'card',h:'h2',btn:'btn',pri:'pri',gh:'',note:'muted'}});if(S.tab==='ajustes'||S.tab==='hist')render();}).catch(()=>{});
 setTimeout(()=>{const s=$('#splash');if(s){s.classList.add('out');setTimeout(()=>s.remove(),400)}},1150);
 if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/cozinha\/$/.test(r.scope))r.unregister()})).catch(()=>{});navigator.serviceWorker.register('../sw.js',{scope:'../',updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
 </script>
