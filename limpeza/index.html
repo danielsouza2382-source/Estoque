@@ -77,6 +77,25 @@ label.f{display:block;font-weight:800;font-size:13px;margin:10px 0 4px}
 .dayh span{color:var(--mut);font-weight:800;text-transform:none}
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .people button{border:2px solid var(--ink);background:#fff;border-radius:14px;padding:14px 10px;font-weight:900;font-size:16px}
+.rk-mode{margin-bottom:10px}
+.pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:8px;align-items:end;margin:4px 0 14px}
+.pod div{border:2px solid var(--ink);border-radius:16px 16px 6px 6px;text-align:center;padding:10px 4px 8px;background:#fff;min-width:0}
+.pod .p1{background:var(--y);padding-top:16px}.pod .p2{background:#f1f1f1}.pod .p3{background:#fbe7d4}
+.pod i{font-style:normal;font-size:28px;display:block;line-height:1}
+.pod b{display:block;font-size:15px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod span{display:block;font-size:13px;font-weight:800;color:var(--mut)}
+.pod .eu{outline:3px solid var(--ok);outline-offset:2px}
+.rk{border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.rk.eu{border-color:var(--ok);background:var(--okbg)}
+.rk .hd{display:flex;align-items:center;gap:10px;cursor:pointer}
+.rk .ps{width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;flex:none;background:#fff}
+.rk .nm{flex:1;min-width:0}.rk .nm b{display:block;font-size:16px}.rk .nm small{color:var(--mut);font-weight:700;font-size:12.5px}
+.rk .pt{font-size:18px;font-weight:900;white-space:nowrap}.rk .pt small{font-size:12px;color:var(--mut)}
+.rk .st{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.rk .st span{font-size:12px;font-weight:800;background:var(--soft);border-radius:99px;padding:2px 8px}
+.rk .dt{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+.rk .dt div{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;padding:3px 0}
+.rk .dt div span{color:var(--mut);font-weight:700;white-space:nowrap}
 .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .kpi div{border:2px solid var(--ink);border-radius:14px;padding:8px;text-align:center;background:#fff}
 .kpi b{display:block;font-size:24px;font-weight:900}
@@ -121,7 +140,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='limpeza-v1',VERSAO='Versão 16 (23/12)';
+const KEY='limpeza-v1',VERSAO='Versão 17 (23/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -258,9 +277,9 @@ function render(){
   const me=person(ME);$('#mebtn').textContent=me?'👤 '+me.name:'👤 Quem é você?';
   $('#sub').textContent=`${S.cfg.store||'Icaraí'} · ${br(wkOf(0))} a ${br(addD(wkOf(0),6))}`;
   const pend=me?rows(wkOf(0),(s,p)=>p===ME).filter(r=>!r.m&&(r.late||r.date===bdate()||!r.date)).length:0;
-  const T=[['minhas','✅','Minhas',pend+(me?avail(wkOf(0)).length:0)],['semana','🗓️','Semana'],['lider','⭐','Líder'],['ajustes','⚙️','Ajustes']];
+  const T=[['minhas','✅','Minhas',pend+(me?avail(wkOf(0)).length:0)],['semana','🗓️','Semana'],['ranking','🏆','Ranking'],['lider','⭐','Líder'],['ajustes','⚙️','Ajustes']];
   $('#nav').innerHTML=T.map(([k,i,t,b])=>`<button data-act="tab" data-tab="${k}" class="${S.ui.tab==k?'on':''}"><i>${i}</i>${t}${b?`<span class="bdg">${b}</span>`:''}</button>`).join('');
-  $('#main').innerHTML=({minhas:vMinhas,semana:vSemana,lider:vLider,ajustes:vAjustes}[S.ui.tab]||vMinhas)();
+  $('#main').innerHTML=({minhas:vMinhas,semana:vSemana,ranking:vRanking,lider:vLider,ajustes:vAjustes}[S.ui.tab]||vMinhas)();
 }
 function avail(wk){const me=person(ME);if(!me)return [];ensure(wk);const A=S.weeks[wk].a,td=bdate();
   return S.offers.filter(o=>o.wk===wk&&o.by!==ME&&!markOf(wk,o.slot)).map(o=>{const s=slots(wk).find(x=>x.id===o.slot);return s&&A[o.slot]===o.by&&(me.area||'cozinha')===s.t.area&&!(me.only&&me.only.length&&!me.only.includes(s.t.id))&&!(s.t.excl||[]).includes(me.id)&&(!s.date||(s.date>=td&&works(me,s.date)))?{...s,p:A[o.slot],o}:null}).filter(Boolean)}
@@ -281,10 +300,37 @@ function vMinhas(){const me=person(ME);
   h+=`<div class="card"><h2>Olá, ${esc(me.name)}!</h2><p class="muted" style="margin:0">${folga?'Hoje é sua <b>folga</b> 😴':'Hoje: '+DIAL[dow(td)]+', '+br(td)} · você tem <b>${mine.length}</b> ${mine.length==1?'tarefa':'tarefas'} nesta semana, <b>${done.length}</b> ${done.length==1?'feita':'feitas'}.</p>${mine.length?`<div class="bar"><b style="width:${done.length/mine.length*100}%"></b></div>`:''}</div>`;
   const sec=(t,rs)=>rs.length?`<div class="dayh">${t}<span>${rs.filter(r=>r.m).length}/${rs.length}</span></div>`+rs.map(r=>tkHtml(r,'me')).join(''):'';
   const rk=ranking(wk),pos=rk.findIndex(x=>x.p.id===ME),myP=(rk[pos]||{}).v||0;
-  h+=`<div class="card" style="display:flex;align-items:center;gap:12px"><div style="font-size:30px">🏅</div><div style="flex:1"><b style="font-size:20px">${myP} pontos</b><div class="muted">${myP?(pos+1)+'º lugar na semana · ':''}tarefa no prazo vale 10, atrasada vale 5</div></div></div>`;
+  h+=`<div class="card" style="display:flex;align-items:center;gap:12px;cursor:pointer" data-act="tab" data-tab="ranking"><div style="font-size:30px">🏅</div><div style="flex:1"><b style="font-size:20px">${myP} pontos</b><div class="muted">${myP?(pos+1)+'º lugar na semana · ':''}tarefa no prazo vale 10, atrasada vale 5</div></div><b style="font-size:22px">›</b></div>`;
   const av=avail(wk);if(av.length)h+=`<div class="dayh">🙋 Disponíveis para pegar<span>${av.length}</span></div>`+av.map(r=>`<div class="tk"><div class="t" data-act="info" data-sid2="${r.id}"><b>${esc(r.t.name)}</b><small>${pname(r.p)} pediu troca · ${r.date?DIAL[dow(r.date)]+' '+br(r.date):'durante a semana'}</small></div><button class="fz" data-act="take" data-sid="${r.id}">Eu faço</button></div>`).join('');
   h+=sec('⚠️ Atrasadas',late.filter(r=>r.date))+sec('📍 Hoje',today)+sec('🗓️ Para fazer na semana',week)+sec('⏭️ Próximos dias',next);
   if(!mine.length)h+=`<div class="empty">Nenhuma tarefa sua nesta semana.</div>`;
+  return h}
+/* ranking aberto para todos */
+function stats(wk){const A=(S.weeks[wk]||{}).a||{},td=bdate(),O={};const g=id=>O[id]=O[id]||{pts:0,tot:0,done:0,ok:0,lt:0,atr:0,list:[]};
+  for(const sl of slots(wk)){const p=A[sl.id],m=markOf(wk,sl.id);if(p)g(p).tot++;
+    if(m){const by=m.by||p;if(!by)continue;const w=sl.t.peso||1,onT=sl.date?(m.date||sl.date)<=sl.date:true,v=(onT?10:5)*w,x=g(by);x.pts+=v;x.done++;onT?x.ok++:x.lt++;x.list.push({n:sl.t.name,d:sl.date,v,onT,ajuda:by!==p})}
+    else if(p&&(sl.date?sl.date<td:addD(wk,6)<td))g(p).atr++}
+  return O}
+function vRanking(){const mode=S.ui.rk||'semana',ar=S.ui.rka||'todos',cur=wkOf(0);let O={},wins={},nW=0,h='';
+  h+=`<div class="seg rk-mode"><button data-act="rkm" data-m="semana" class="${mode=='semana'?'on':''}">📅 Semana</button><button data-act="rkm" data-m="geral" class="${mode=='geral'?'on':''}">🏆 Geral</button></div>`;
+  if(mode=='semana'){const wk=wkOf(WK);ensure(wk);O=stats(wk);h+=wkNav()}
+  else{const wks=Object.keys(S.weeks).filter(k=>k<=cur&&S.weeks[k].a).sort();nW=wks.length;
+    for(const k of wks){const o=stats(k);let best=0;for(const id in o){const x=o[id],y=O[id]=O[id]||{pts:0,tot:0,done:0,ok:0,lt:0,atr:0,list:[]};['pts','tot','done','ok','lt','atr'].forEach(f=>y[f]+=x[f]);best=Math.max(best,x.pts)}
+      if(best)for(const id in o)if(o[id].pts===best)wins[id]=(wins[id]||0)+1}
+    h+=`<p class="muted" style="margin:0 0 10px">Soma de ${nW} ${nW==1?'semana':'semanas'} desde ${nW?br(wks[0]):'—'}.</p>`}
+  h+=`<div class="seg">${[['todos','👥 Todos'],['salao','🍽️ Salão'],['cozinha','🍳 Cozinha']].map(([k,t])=>`<button data-act="rka" data-a="${k}" class="${ar==k?'on':''}">${t}</button>`).join('')}</div>`;
+  const E={pts:0,tot:0,done:0,ok:0,lt:0,atr:0,list:[]};
+  const L=team().filter(p=>ar=='todos'||(p.area||'cozinha')==ar).map(p=>({p,x:O[p.id]||E})).sort((a,b)=>b.x.pts-a.x.pts||b.x.done-a.x.done||a.p.name.localeCompare(b.p.name));
+  let pos=0,prev=null;L.forEach((r,i)=>{if(r.x.pts!==prev){pos=i+1;prev=r.x.pts}r.pos=pos});
+  if(!L.length)return h+'<div class="empty">Ninguém nesta área.</div>';
+  const top=L.filter(r=>r.x.pts>0).slice(0,3);
+  if(top.length){const ord=[top[1],top[0],top[2]],cl=['p2','p1','p3'],md=['🥈','🥇','🥉'];
+    h+=`<div class="pod">${ord.map((r,i)=>r?`<div class="${['p1','p2','p3'][r.pos-1]}${r.p.id===ME?' eu':''}"><i>${['🥇','🥈','🥉'][r.pos-1]}</i><b>${esc(r.p.name)}</b><span>${r.x.pts} pts</span></div>`:'<div style="visibility:hidden"></div>').join('')}</div>`}
+  const open=S.ui.rko||'';
+  h+=L.map(r=>{const x=r.x,me=r.p.id===ME,pc=x.tot?Math.round(Math.min(x.done,x.tot)/x.tot*100):0;
+    const det=open===r.p.id?`<div class="dt">${mode=='semana'?(x.list.length?x.list.sort((a,b)=>(a.d||'').localeCompare(b.d||'')).map(t=>`<div>${esc(t.n)}${t.ajuda?' <small>(no lugar de outro)</small>':''}<span>${t.d?DIA[dow(t.d)]+' · ':''}${t.onT?'no prazo':'atrasada'} · +${t.v}</span></div>`).join(''):'<div class="muted">Nenhuma tarefa feita ainda.</div>'):`<div>Média por semana<span>${nW?Math.round(x.pts/nW):0} pts</span></div><div>Semanas em 1º lugar<span>${wins[r.p.id]||0}</span></div><div>Tarefas feitas no total<span>${x.done}</span></div>`}</div>`:'';
+    return `<div class="rk${me?' eu':''}"><div class="hd" data-act="rko" data-id="${r.p.id}"><div class="ps">${x.pts&&r.pos<=3?['🥇','🥈','🥉'][r.pos-1]:r.pos+'º'}</div><div class="nm"><b>${esc(r.p.name)}${me?' · você':''}</b><small>${AREA[r.p.area||'cozinha']} · ${x.done}/${x.tot} feitas</small></div><div class="pt">${x.pts} <small>pts</small></div></div>${x.tot?`<div class="bar"><b style="width:${pc}%"></b></div>`:''}<div class="st"><span>✅ ${x.ok} no prazo</span>${x.lt?`<span>🕒 ${x.lt} atrasada(s)</span>`:''}${x.atr?`<span style="color:var(--red)">⚠️ ${x.atr} pendente(s)</span>`:''}${mode=='geral'&&wins[r.p.id]?`<span>🏆 ${wins[r.p.id]}× 1º lugar</span>`:''}</div>${det}</div>`}).join('');
+  h+=`<p class="muted" style="text-align:center;margin-top:12px">Tarefa no prazo vale 10 pontos, atrasada vale 5. Tarefas pesadas valem em dobro. Toque num nome para ver os detalhes.</p>`;
   return h}
 function wkNav(){const wk=wkOf(WK);return `<div class="wknav"><button class="btn sm" data-act="wk" data-d="-1" aria-label="Semana anterior">‹</button><b>${br(wk)} a ${br(addD(wk,6))}${WK==0?' · esta semana':WK==1?' · próxima':''}</b><button class="btn sm" data-act="wk" data-d="1" ${WK>=1?'disabled':''} aria-label="Próxima semana">›</button></div>`}
 function vSemana(){const wk=wkOf(WK),ar=S.ui.area||'salao';const R=rows(wk,s=>s.t.area===ar);
@@ -357,7 +403,8 @@ function toggleDone(sid){const wk=WK<=1?wkOf(WK):wkOf(0);const id=wk+'|'+sid;con
   else{if(!ME){S.ui.tab='minhas';render();toast('Escolha primeiro quem é você');return}S.marks.push({id,wk,slot:sid,done:Date.now(),date:bdate(),by:ME});toast('Boa! Tarefa feita ✓');if(navigator.vibrate)navigator.vibrate(15)}
   save();render()}
 const ACT={
-  tab(b){S.ui.tab=b.dataset.tab;if(b.dataset.tab!=='lider'&&b.dataset.tab!=='semana')WK=0;save();render();scrollTo(0,0)},
+  rkm(b){S.ui.rk=b.dataset.m;S.ui.rko='';save();render()},rka(b){S.ui.rka=b.dataset.a;save();render()},rko(b){S.ui.rko=S.ui.rko===b.dataset.id?'':b.dataset.id;save();render()},
+  tab(b){S.ui.tab=b.dataset.tab;if(!['lider','semana','ranking'].includes(b.dataset.tab))WK=0;save();render();scrollTo(0,0)},
   close:closeSheet,
   askok(){closeSheet();const f=askFn;askFn=null;f&&f()},
   who(){sheet(`<h3>Quem é você?</h3><p class="muted">Este aparelho vai mostrar as tarefas dessa pessoa.</p><div class="people">${team().map(p=>`<button data-act="setme" data-id="${p.id}" style="${p.id===ME?'background:var(--y)':''}">${esc(p.name)}</button>`).join('')}</div>`)},
