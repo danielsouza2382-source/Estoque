@@ -121,7 +121,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='limpeza-v1',VERSAO='Versão 13 (23/12)';
+const KEY='limpeza-v1',VERSAO='Versão 14 (23/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -311,7 +311,7 @@ function vLider(){
   h+=`<div class="card"><h2>📤 Mandar no grupo</h2><div class="row"><button class="btn wa" data-act="msgwa" data-a="salao">Escala do salão</button><button class="btn wa" data-act="msgwa" data-a="cozinha">Escala da cozinha</button><button class="btn" data-act="lembrete">🔔 Lembrete dos pendentes</button><button class="btn" data-act="resumo">📊 Resumo para a gerente</button></div></div>`;
   {const ks=Object.keys(S.weeks).filter(k=>k<=wkOf(0)).sort().slice(-8);const tot=S.tasks.length;
    h+=`<div class="card"><h2>🔄 Rodízio (últimas ${ks.length} semanas)</h2><p class="muted" style="margin:0 0 6px">Quantas tarefas diferentes cada pessoa já fez, entre as que ela pode fazer. Quando a barra enche, a pessoa já passou por todas.</p>${team().map(p=>{const set=new Set();const own=S.tasks.filter(t=>t.area===(p.area||'cozinha')&&(!(p.only&&p.only.length)||p.only.includes(t.id))&&!(t.excl||[]).includes(p.id)).map(t=>t.id);const tot=own.length;ks.forEach(k=>{const A=S.weeks[k].a||{};for(const x in A)if(A[x]===p.id&&own.includes(x.split(/[@#]/)[0]))set.add(x.split(/[@#]/)[0])});return `<div class="li"><div class="t">${esc(p.name)} <small style="display:inline">${AREA[p.area||'cozinha']}</small><div class="bar" style="margin:4px 0 0"><b style="width:${tot?set.size/tot*100:0}%"></b></div></div><b>${set.size}/${tot}</b></div>`}).join('')}</div>`}
-  h+=`<div class="card"><h2>🎲 Sorteio</h2><p class="muted" style="margin:0 0 8px">A escala é sorteada sozinha toda semana, respeitando as folgas, dividindo as tarefas por igual e fazendo todo mundo passar por todas as tarefas com o tempo.</p><button class="btn pri full" data-act="resort">🎲 Sortear de novo o que ainda não foi feito</button>${WK==0?`<button class="btn full" style="margin-top:8px" data-act="nextwk">Ver a escala da próxima semana</button>`:''}</div>`;
+  h+=`<div class="card"><h2>🎲 Sorteio</h2><p class="muted" style="margin:0 0 8px">A escala é sorteada sozinha toda semana, respeitando as folgas, dividindo as tarefas por igual e fazendo todo mundo passar por todas as tarefas com o tempo.</p><button class="btn pri full" data-act="resort">🎲 Sortear de novo o que falta</button><div class="muted" style="margin:10px 0 0;line-height:1.45"><b>Como funciona:</b> o que já foi marcado como ✓ feito continua com quem fez. Só o que ainda falta é sorteado de novo, com as mesmas regras (folgas, área, quem só faz certas tarefas, tarefas por semana e sem repetir a semana anterior).<br><b>Quando usar:</b> se alguém faltou, trocou de folga (acerte a folga em Ajustes antes), entrou ou saiu alguém, ou se a escala não ficou boa.<br><b>Não precisa toda semana:</b> toda segunda-feira o app já sorteia a semana nova sozinho.</div>${WK==0?`<button class="btn full" style="margin-top:8px" data-act="nextwk">Ver a escala da próxima semana</button>`:''}</div>`;
   h+=`<button class="btn full" data-act="lock">🔒 Sair da área da líder</button>`;
   return h}
 function vAjustes(){let h='';const L=LEADER;
