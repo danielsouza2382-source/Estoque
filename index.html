@@ -45,6 +45,42 @@ main{padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
 .muted{color:var(--mut);font-size:13px;margin:6px 0 0}
 .btn{border:2px solid var(--ink);background:var(--y);border-radius:12px;padding:10px 14px;font:inherit;font-weight:800;font-size:15px;margin-top:10px;width:100%}
 
+
+/* conversa */
+.chat{border:2px solid var(--ink);border-radius:20px;margin-top:14px;overflow:hidden;background:#fff}
+.chat .hd{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:2px solid var(--ink);background:#fff6cc}
+.chat .hd b{font-size:17px;font-weight:900;flex:1}
+.chat .nv{background:#d93025;color:#fff;border-radius:99px;font-size:12px;font-weight:900;padding:2px 8px}
+.msgs{max-height:340px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#fafaf8}
+.msg{max-width:82%;padding:8px 11px;border-radius:14px;border:2px solid var(--ink);background:#fff;font-size:15px;line-height:1.35;word-wrap:break-word;white-space:pre-wrap}
+.msg.me{align-self:flex-end;background:var(--y)}
+.msg small{display:block;font-size:11.5px;font-weight:800;color:var(--mut);margin-bottom:2px;white-space:normal}
+.msg.me small{color:#5a4a00}
+.dsep{align-self:center;font-size:12px;font-weight:800;color:var(--mut);background:#efefec;border-radius:99px;padding:2px 10px}
+.send{display:flex;gap:8px;padding:10px;border-top:2px solid var(--ink)}
+.send textarea{flex:1;min-width:0;border:2px solid var(--ink);border-radius:12px;padding:9px 11px;font:inherit;font-size:16px;resize:none;height:44px;max-height:120px}
+.send button{border:2px solid var(--ink);background:var(--y);border-radius:12px;font:inherit;font-weight:900;padding:0 14px;font-size:15px}
+.chat .off{padding:14px;color:var(--mut);font-size:14px}
+/* tempo e hora */
+.wx{border:2px solid var(--ink);border-radius:20px;margin-top:14px;padding:14px;background:linear-gradient(160deg,#fff 0%,#fff6cc 100%)}
+.wx .top{display:flex;align-items:center;gap:12px}
+.wx .clk{font-size:44px;font-weight:900;letter-spacing:-1px;line-height:1;font-variant-numeric:tabular-nums}
+.wx .clk span{font-size:22px;color:var(--mut)}
+.wx .dt{font-weight:800;font-size:13.5px;color:var(--mut);margin-top:4px}
+.wx .now{margin-left:auto;text-align:right}
+.wx .now b{font-size:34px;font-weight:900;display:block;line-height:1}
+.wx .now i{font-style:normal;font-size:34px}
+.wx .now small{display:block;font-weight:800;font-size:12.5px;color:var(--mut);margin-top:3px}
+.wx .det{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.wx .det span{background:#fff;border:2px solid var(--ink);border-radius:99px;padding:3px 9px;font-size:12.5px;font-weight:800}
+.wx .days{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.wx .day{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:7px 4px;text-align:center;font-size:12.5px;font-weight:800}
+.wx .day i{font-style:normal;font-size:22px;display:block;margin:2px 0}
+.wx .day em{font-style:normal;display:block;color:#1a5fb4;font-size:11.5px}
+.wx .lc{font-weight:900;font-size:13px;margin:0 0 8px;display:flex;justify-content:space-between;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--y);padding:10px 16px;border-radius:12px;font-weight:800;opacity:0;transition:.25s;z-index:60;pointer-events:none}
+#toast.on{opacity:1;transform:translateX(-50%)}
+
 /* abertura */
 #splash{position:fixed;inset:0;z-index:100;background:var(--y);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:opacity .45s ease,transform .45s ease}
 #splash.out{opacity:0;transform:scale(1.06);pointer-events:none}
@@ -71,11 +107,12 @@ main{padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
 body.go .app,body.go .box{animation:card .45s cubic-bezier(.25,1.3,.5,1) forwards}
 body.go .app:nth-child(1){animation-delay:.02s}body.go .app:nth-child(2){animation-delay:.09s}body.go .app:nth-child(3){animation-delay:.16s}
 body.go .box{animation-delay:.24s}
+.chat,.wx{opacity:0;transform:translateY(16px)}body.go .chat,body.go .wx{animation:card .45s .2s cubic-bezier(.25,1.3,.5,1) forwards}body.go .wx{animation-delay:.24s}
 @keyframes card{to{opacity:1;transform:none}}
 header .in img{transition:transform .5s}
 body.go header .in img{animation:hspin .8s cubic-bezier(.2,.8,.2,1) both}
 @keyframes hspin{from{transform:rotate(-120deg) scale(.6)}to{transform:none}}
-@media (prefers-reduced-motion:reduce){#splash{display:none}.app,.box{opacity:1;transform:none}body.go .app,body.go .box,body.go header .in img{animation:none}}
+@media (prefers-reduced-motion:reduce){#splash{display:none}.app,.box,.chat,.wx{opacity:1;transform:none}body.go .app,body.go .box,body.go header .in img{animation:none}}
 </style>
 </head>
 <body>
@@ -93,6 +130,8 @@ body.go header .in img{animation:hspin .8s cubic-bezier(.2,.8,.2,1) both}
     <a class="app" href="cozinha/" data-app="cozinha"><img src="cozinha/icons/icon-192.png" alt=""><div class="t"><b>Cozinha</b><span>Inventário, delivery, embalagens e grill</span><em id="st-cozinha"></em></div><div class="go">›</div></a>
     <a class="app" href="limpeza/" data-app="limpeza"><img src="limpeza/icons/icon-192.png" alt=""><div class="t"><b>Limpeza</b><span>Escala da semana e tarefas de cada um</span><em id="st-limpeza"></em></div><div class="go">›</div></a>
   </div>
+  <section class="chat" id="chat"><div class="hd"><span style="font-size:20px">💬</span><b>Conversa da equipe</b><span class="nv" id="nv" hidden></span></div><div class="msgs" id="msgs"></div><div id="chatin"></div></section>
+  <section class="wx" id="wx"><div class="lc"><span>📍 Icaraí, Niterói</span><span id="wxup"></span></div><div class="top"><div><div class="clk" id="clk">--:--</div><div class="dt" id="dt"></div></div><div class="now" id="wnow"></div></div><div class="det" id="wdet"></div><div class="days" id="wdays"></div></section>
   <div class="box">
     <label><input type="checkbox" id="auto"> Abrir direto no último que usei</label>
     <p class="muted">Dentro de cada um, o botão 🏠 volta para esta tela.</p>
@@ -100,6 +139,7 @@ body.go header .in img{animation:hspin .8s cubic-bezier(.2,.8,.2,1) both}
   <div class="box" id="syncbox"></div>
   <div class="box" id="inst" hidden><b>Instalar no celular</b><p class="muted">Fica com ícone na tela inicial e abre mesmo sem internet.</p><button class="btn" id="instbtn">Instalar app</button></div>
 </main>
+<div id="toast"></div>
 <script>
 // abertura: mostra só quando o app é aberto (não quando volta pelo 🏠)
 (function(){const sp=document.getElementById('splash');const q=new URLSearchParams(location.search);
@@ -130,6 +170,55 @@ document.querySelectorAll('.app').forEach(a=>a.addEventListener('click',()=>loca
 // lembrar o último app também quando a pessoa entra direto pelo link
 let ev=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;document.getElementById('inst').hidden=false});
 document.getElementById('instbtn').addEventListener('click',()=>{if(ev){ev.prompt();ev=null;document.getElementById('inst').hidden=true}});
+
+/* ---------- relógio (hora de Brasília) ---------- */
+const TZ='America/Sao_Paulo';
+function tick(){const d=new Date();const hm=new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}).format(d);const ss=new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,second:'2-digit'}).format(d).padStart(2,'0');
+  document.getElementById('clk').innerHTML=hm+'<span>:'+ss+'</span>';
+  const ds=new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'}).format(d);document.getElementById('dt').textContent=ds.charAt(0).toUpperCase()+ds.slice(1)}
+tick();setInterval(tick,1000);
+/* ---------- previsão do tempo (Open-Meteo, sem cadastro) ---------- */
+const WMO={0:['☀️','Céu limpo'],1:['🌤️','Poucas nuvens'],2:['⛅','Parcialmente nublado'],3:['☁️','Nublado'],45:['🌫️','Neblina'],48:['🌫️','Neblina'],51:['🌦️','Garoa fraca'],53:['🌦️','Garoa'],55:['🌦️','Garoa forte'],56:['🌧️','Garoa gelada'],57:['🌧️','Garoa gelada'],61:['🌧️','Chuva fraca'],63:['🌧️','Chuva'],65:['🌧️','Chuva forte'],66:['🌧️','Chuva gelada'],67:['🌧️','Chuva gelada'],71:['🌨️','Neve'],73:['🌨️','Neve'],75:['🌨️','Neve'],77:['🌨️','Neve'],80:['🌦️','Pancadas de chuva'],81:['🌧️','Pancadas de chuva'],82:['⛈️','Pancadas fortes'],85:['🌨️','Neve'],86:['🌨️','Neve'],95:['⛈️','Trovoadas'],96:['⛈️','Trovoadas com granizo'],99:['⛈️','Trovoadas com granizo']};
+const wmo=c=>WMO[c]||['🌡️',''];
+function wxShow(w,old){if(!w||!w.current)return;const c=w.current,d=w.daily;const [ic,tx]=wmo(c.weather_code);
+  document.getElementById('wnow').innerHTML=`<i>${ic}</i><b>${Math.round(c.temperature_2m)}°</b><small>${tx}</small>`;
+  document.getElementById('wdet').innerHTML=`<span>sensação ${Math.round(c.apparent_temperature)}°</span><span>💧 umidade ${Math.round(c.relative_humidity_2m)}%</span><span>💨 vento ${Math.round(c.wind_speed_10m)} km/h</span>${d?`<span>☔ chuva hoje ${d.precipitation_probability_max[0]??0}%</span>`:''}`;
+  if(d){const wd=s=>new Intl.DateTimeFormat('pt-BR',{weekday:'short',timeZone:'UTC'}).format(new Date(s+'T12:00:00Z')).replace('.','');
+    document.getElementById('wdays').innerHTML=d.time.slice(0,4).map((t,i)=>`<div class="day">${i?wd(t):'hoje'}<i>${wmo(d.weather_code[i])[0]}</i>${Math.round(d.temperature_2m_max[i])}° · ${Math.round(d.temperature_2m_min[i])}°<em>☔ ${d.precipitation_probability_max[i]??0}%</em></div>`).join('')}
+  const t=new Date(w._t||Date.now());document.getElementById('wxup').textContent=(old?'sem internet · ':'')+'atualizado '+new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}).format(t)}
+async function wxLoad(){const cache=J('monarca-tempo');if(cache)wxShow(cache,true);
+  try{const u='https://api.open-meteo.com/v1/forecast?latitude=-22.9045&longitude=-43.1063&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FSao_Paulo&forecast_days=4';
+    const r=await fetch(u);if(!r.ok)throw 0;const w=await r.json();w._t=Date.now();localStorage.setItem('monarca-tempo',JSON.stringify(w));wxShow(w,false)}
+  catch(e){if(!cache)document.getElementById('wnow').innerHTML='<small>Sem previsão agora<br>(precisa de internet)</small>'}}
+wxLoad();setInterval(wxLoad,15*60*1000);
+/* ---------- conversa da equipe (sincronizada com o código da loja) ---------- */
+let tt;function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
+const CK='monarca-chat';const C=J(CK)||{msgs:[]};C.msgs=C.msgs||[];
+// mesmo identificador do aparelho que a sincronização usa (guardado como JSON)
+const DEV=(()=>{let d=J('monarca-dev');if(!d){d=Math.random().toString(36).slice(2,12);localStorage.setItem('monarca-dev',JSON.stringify(d))}return ()=>d})();
+const myName=()=>{const sh=J('monarca-sync')||{};const lp=J('limpeza-v1'),me=localStorage.getItem('limpeza-me');const p=lp&&lp.team&&lp.team.find(x=>x.id===me);return (p&&p.name)||sh.name||'Eu'};
+const escH=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hhmm=t=>new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}).format(new Date(t));
+const dlabel=t=>{const f=x=>new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(x));const a=f(t),b=f(Date.now()),c=f(Date.now()-864e5);return a===b?'hoje':a===c?'ontem':a.slice(0,5)};
+function chatRender(){const on=!!(J('monarca-sync')||{}).code;const box=document.getElementById('msgs'),inp=document.getElementById('chatin');
+  const list=C.msgs.slice().sort((a,b)=>a.t-b.t).slice(-80);let h='',last='';
+  list.forEach(m=>{const dl=dlabel(m.t);if(dl!==last){h+=`<div class="dsep">${dl}</div>`;last=dl}const me=m.dev&&m.dev===DEV();h+=`<div class="msg ${me?'me':''}"><small>${me?'você':escH(m.by)} · ${hhmm(m.t)}</small>${escH(m.txt)}</div>`});
+  box.innerHTML=h||'<div class="dsep">Nenhuma mensagem ainda. Mande a primeira! 👋</div>';
+  if(!inp.dataset.ok){inp.dataset.ok=1;inp.innerHTML=on?`<div class="send"><textarea id="ctx" maxlength="500" placeholder="Escreva para a equipe…" enterkeyhint="send"></textarea><button id="csend" aria-label="Enviar">Enviar</button></div>`:`<div class="off">💬 Para conversar, ligue a sincronização: entre em Bebidas, Cozinha ou Limpeza → Ajustes → Sincronizar aparelhos.</div>`;
+    const b=document.getElementById('csend');if(b){b.addEventListener('click',send);const t=document.getElementById('ctx');t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});t.addEventListener('input',()=>{t.style.height='44px';t.style.height=Math.min(120,t.scrollHeight)+'px'})}}
+  box.scrollTop=box.scrollHeight;
+  const seen=+localStorage.getItem('monarca-chat-visto')||0;const nv=C.msgs.filter(m=>m.t>seen&&m.dev!==DEV()).length;const b=document.getElementById('nv');b.hidden=!nv;b.textContent=nv+(nv==1?' nova':' novas')}
+function chatSave(){try{localStorage.setItem(CK,JSON.stringify(C))}catch(e){}}
+function send(){const t=document.getElementById('ctx');const txt=t.value.trim();if(!txt)return;
+  C.msgs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),by:myName(),dev:DEV(),txt:txt.slice(0,500)});
+  const lim=Date.now()-30*864e5;C.msgs=C.msgs.filter(m=>m.t>=lim).sort((a,b)=>a.t-b.t).slice(-300);
+  chatSave();t.value='';t.style.height='44px';chatRender();localStorage.setItem('monarca-chat-visto',Date.now());if(window.MSC)window.MSC.dirty()}
+// marca como lidas quando a conversa aparece na tela
+new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){setTimeout(()=>{localStorage.setItem('monarca-chat-visto',Date.now());chatRender()},1500)}},{threshold:.4}).observe(document.getElementById('msgs'));
+chatRender();
+import('./sync.js').then(m=>{window.MSC=m.create({app:'chat',col:'cozinha',prefix:'chat~',live:true,keys:[{k:'msgs',coll:'id',sort:(a,b)=>a.t-b.t}],
+  getS:()=>C,persist:chatSave,rerender:chatRender,toast:t=>{if(!/^🔄/.test(t))return;toast('💬 Mensagem nova')}})}).catch(()=>{});
+
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
 </script>
 </body>

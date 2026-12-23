@@ -131,7 +131,7 @@ export function create(A) {
   }
   function renderSoon() {
     const a = document.activeElement;
-    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest('#ms-card')) { pendingRender = true; return; }
+    if (!A.live && a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest('#ms-card')) { pendingRender = true; return; }
     pendingRender = false; try { A.rerender(); } catch (e) {}
   }
   document.addEventListener('focusout', () => { if (pendingRender) setTimeout(() => { if (pendingRender) renderSoon(); }, 250); });
