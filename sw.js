@@ -1,7 +1,7 @@
 // App único da loja (Bebidas, Cozinha e Limpeza). Guarda tudo para abrir mesmo sem internet.
 // Ao publicar uma versão nova, troque o número abaixo.
-const VERSAO = 'fechamento-v55';
-const BASE = ['./', './bebidas/', './cozinha/', './limpeza/', './sync.js', './manifest-v2.webmanifest?v=31', './icons/monarca-192.png', './icons/monarca-512.png', './icons/monarca-maskable-512.png', './icons/monarca-apple-180.png', './bebidas/icons/icon-192.png',
+const VERSAO = 'fechamento-v56';
+const BASE = ['./', './bebidas/', './cozinha/', './limpeza/', './sync.js', './manifest-v2.webmanifest?v=32', './icons/mcb-192.png', './icons/mcb-512.png', './icons/mcb-maskable-512.png', './icons/mcb-apple-180.png', './icons/mcb-32.png', './brand/monarca.svg', './bebidas/icons/icon-192.png',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
   './cozinha/icons/icon-192.png', './limpeza/icons/icon-192.png'];
 
