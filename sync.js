@@ -37,6 +37,7 @@ const quando = t => {
 export function create(A) {
   // A = { app, keys:[{k}|{k,each:true}|{k,coll:'campoId',sort}], getS, persist, rerender, toast, pristine(id,v), afterRemote(), cls:{card,h,btn,pri,gh,input,note} }
   const MK = 'monarca-sync-' + A.app;
+  const COL = A.col || A.app, PRE = A.prefix || ''; // vários apps podem dividir a mesma coleção, separados por prefixo
   const meta = ls.get(MK, { joined: false, base: {} });
   meta.base = meta.base || {};
   let dev = ls.get('monarca-dev', null); if (!dev) { dev = rnd(10); ls.set('monarca-dev', dev); }
@@ -89,9 +90,10 @@ export function create(A) {
     st.online = !snap.metadata.fromCache;
     if (firstPull && snap.metadata.fromCache) { status(); return; } // para entrar, precisa ver o que está na nuvem
     const loc = units(); let changed = false; const who = new Set();
-    const empty = snap.empty;
+    const empty = PRE ? !snap.docs.some(d => d.id.startsWith(PRE)) : snap.empty;
     for (const ch of snap.docChanges()) {
-      const id = ch.doc.id; if (!unitOf(id)) continue;
+      if (PRE && !ch.doc.id.startsWith(PRE)) continue;
+      const id = ch.doc.id.slice(PRE.length); if (!unitOf(id)) continue;
       const d = ch.doc.data({ serverTimestamps: 'estimate' }) || {};
       const lj = loc[id] ?? null, lh = lj != null ? hash(lj) : null;
       if (ch.type === 'removed') {
@@ -144,7 +146,7 @@ export function create(A) {
   function pushNow() {
     if (!db || !meta.joined || firstPull) return;
     const loc = units(), sh = shared(), now = Date.now();
-    const col = F.collection(db, 'lojas', sh.code, A.app);
+    const col = F.collection(db, 'lojas', sh.code, COL);
     let b = F.writeBatch(db), n = 0; const batches = [], done = [];
     const add = (fn) => { fn(b); n++; if (n >= 400) { batches.push(b); b = F.writeBatch(db); n = 0; } };
     for (const id in loc) {
@@ -152,10 +154,10 @@ export function create(A) {
       if (lh === meta.base[id]) continue;
       if (loc[id].length > 900000) { st.err = 'Uma parte dos dados ficou grande demais para sincronizar (' + id + ').'; continue; }
       chgT[id] = chgT[id] || now;
-      add(bb => bb.set(F.doc(col, id), { j: loc[id], t: now, by: dev, nm: sh.name || 'Aparelho' }));
+      add(bb => bb.set(F.doc(col, PRE + id), { j: loc[id], t: now, by: dev, nm: sh.name || 'Aparelho' }));
       done.push([id, lh]);
     }
-    for (const id in meta.base) if (!(id in loc) && isColl(id)) { add(bb => bb.delete(F.doc(col, id))); done.push([id, null]); }
+    for (const id in meta.base) if (!(id in loc) && isColl(id)) { add(bb => bb.delete(F.doc(col, PRE + id))); done.push([id, null]); }
     if (n) batches.push(b);
     if (!batches.length) return;
     for (const [id, h] of done) { if (h == null) delete meta.base[id]; else meta.base[id] = h; delete chgT[id]; }
@@ -186,7 +188,7 @@ export function create(A) {
     firstPull = !meta.joined;
     if (firstPull) ls.set('monarca-backup-' + A.app, { t: Date.now(), S: A.getS() });
     st.on = true; st.err = ''; status();
-    unsub = F.onSnapshot(F.collection(db, 'lojas', sh.code, A.app), { includeMetadataChanges: true }, onSnap,
+    unsub = F.onSnapshot(F.collection(db, 'lojas', sh.code, COL), { includeMetadataChanges: true }, onSnap,
       e => { st.err = 'Erro na sincronização: ' + (e && e.code || e); st.online = false; status(); });
   }
   addEventListener('online', () => { if (shared().code && !db) connect(); });
