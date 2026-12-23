@@ -384,7 +384,7 @@ function fresh(date,ignoreSame){
   return{date,molhado:m,seco:p?clone(p.seco):{},vazias:p?p.vazias||0:0,saved:false,dirty:false};
 }
 function upsert(e){S.hist=S.hist.filter(h=>h.date!==e.date);S.hist.push(e);S.hist.sort(byDate);if(S.hist.length>120)S.hist.length=120;}
-function commit(){const d=S.draft;upsert({date:d.date,molhado:{...d.molhado},seco:clone(d.seco),vazias:d.vazias||0,savedAt:Date.now(),src:'app'});d.saved=true;d.dirty=false;save();}
+function commit(){const d=S.draft;let by='';try{by=(JSON.parse(localStorage.getItem('monarca-sync')||'{}').name||'').trim()}catch(e){}upsert({date:d.date,molhado:{...d.molhado},seco:clone(d.seco),vazias:d.vazias||0,savedAt:Date.now(),src:'app',by});d.saved=true;d.dirty=false;save();}
 
 /* Mensagem do grupo */
 const un=n=>n>0?n+' un':'0';
@@ -654,15 +654,36 @@ async function copyText(t,msg){
 
 /* Ajustes */
 let edOpen=false,pending=null;
+/* histórico: o que mudou de um fechamento para o anterior */
+function histDiff(e){const p=S.hist.find(h=>h.date<e.date);if(!p)return null;const m=[],sc=[];
+  S.cat.groups.forEach(g=>g.items.forEach(it=>{const a=p.molhado?p.molhado[it.id]:undefined,b=e.molhado?e.molhado[it.id]:undefined;
+    if(a!==undefined&&b!==undefined&&a!==b)m.push({it,a:String(a),b:String(b),d:b-a});
+    const x=p.seco&&p.seco[it.id],y=e.seco&&e.seco[it.id];const bx=boxOf(it)||0,un=v=>((v&&v.cx)||0)*bx+((v&&v.un)||0);
+    if((x||y)&&cu(x)!==cu(y))sc.push({it,a:cu(x),b:cu(y),d:un(y)-un(x)})}));
+  return {p,m,s:sc,vz:(p.vazias||0)!==(e.vazias||0)?[p.vazias||0,e.vazias||0]:null}}
+function histView(e){const D=histDiff(e);const row=r=>`<div class="hr" style="padding:7px 0"><div style="flex:1;min-width:0"><b style="font-size:15px">${esc(r.it.name)}</b></div><span class="note" style="margin:0;white-space:nowrap">${esc(r.a)} → </span><b style="white-space:nowrap;color:${r.d<0?'var(--red)':'var(--ok,#168a46)'}">${esc(r.b)}</b></div>`;
+  let h=`<h3 style="margin:0 0 4px;font-size:19px">${esc(nice(e.date))}</h3><p class="note" style="margin:0 0 10px">${e.src==='msg'||!e.savedAt?'lido de uma mensagem do grupo':'salvo às '+hhmm(e.savedAt)+(e.by?' por <b>'+esc(e.by)+'</b>':'')}</p>`;
+  if(!D)h+='<p class="note">Não tem fechamento anterior para comparar.</p>';
+  else{h+=`<p style="margin:0 0 6px;font-weight:800">Mudou desde ${esc(nice(D.p.date))}</p>`;
+    if(!D.m.length&&!D.s.length&&!D.vz)h+='<p class="note">Nada mudou.</p>';
+    if(D.m.length)h+=`<p class="note" style="margin:10px 0 2px;font-weight:800;text-transform:uppercase">🧊 Geladeira</p>`+D.m.map(row).join('');
+    if(D.s.length)h+=`<p class="note" style="margin:10px 0 2px;font-weight:800;text-transform:uppercase">📦 Estoque seco</p>`+D.s.map(row).join('');
+    if(D.vz)h+=`<p class="note" style="margin:10px 0 2px;font-weight:800;text-transform:uppercase">♻️ Ks vazias</p><div class="hr" style="padding:7px 0"><div style="flex:1"><b>Vazias</b></div><span class="note" style="margin:0">${D.vz[0]} → </span><b>${D.vz[1]}</b></div>`}
+  h+=`<details style="margin-top:12px"><summary style="font-weight:800;cursor:pointer">Ver a mensagem completa</summary><pre style="white-space:pre-wrap;word-break:break-word;font:inherit;font-size:14px;background:var(--soft,#f6f6f4);border-radius:12px;padding:10px;margin:8px 0 0">${esc(fullText(e))}</pre></details>`;
+  const o=document.createElement('div');o.className='ov';
+  o.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" style="max-height:84vh;overflow:auto">${h}<div class="bt" style="margin-top:14px"><button type="button" class="btn gh sm" data-cp>Copiar mensagem</button><button type="button" class="btn pri sm" data-x>Fechar</button></div></div>`;
+  document.body.append(o);
+  o.addEventListener('click',ev=>{if(ev.target===o||ev.target.closest('[data-x]'))o.remove();else if(ev.target.closest('[data-cp]'))copyText(fullText(e),'Texto de '+ddmm(e.date)+' copiado');});
+  o.addEventListener('keydown',ev=>{if(ev.key==='Escape')o.remove();});}
 function histHtml(){if(!S.hist.length)return'<p class="note" style="margin:0">Nenhum fechamento salvo ainda.</p>';
-  return S.hist.slice(0,40).map(h=>`<div class="hr" data-date="${esc(h.date)}"><div><b>${esc(nice(h.date))}</b><small>${h.src==='msg'||!h.savedAt?'lido de mensagem':'salvo às '+hhmm(h.savedAt)}</small></div><button type="button" class="btn gh sm" data-act="hcopy">Copiar</button><button type="button" class="btn gh sm" data-act="hdel" aria-label="Apagar ${esc(nice(h.date))}">Apagar</button></div>`).join('');}
+  return S.hist.slice(0,40).map(h=>`<div class="hr" data-date="${esc(h.date)}" style="flex-wrap:wrap"><div style="flex:1 1 100%"><b>${esc(nice(h.date))}</b><small>${h.src==='msg'||!h.savedAt?'lido de mensagem':'salvo às '+hhmm(h.savedAt)+(h.by?' por '+esc(h.by):'')}${(()=>{const n=histDiff(h);return n?' · '+(n.m.length+n.s.length)+' mudança(s)':''})()}</small></div><button type="button" class="btn sm" data-act="hview">Ver</button><button type="button" class="btn gh sm" data-act="hcopy">Copiar</button><button type="button" class="btn gh sm" data-act="hdel" aria-label="Apagar ${esc(nice(h.date))}">Apagar</button></div>`).join('');}
 function edHtml(){return S.cat.groups.map(g=>{const cx=g.mode==='cxun';return`<div class="eg"><h4>${esc(g.label)}</h4><div class="eh"><span style="flex:1">Item</span>${g.nopar?'':'<span class="ehc">Padrão</span>'}${cx?'<span class="ehc">un/cx</span>':''}<span style="width:44px"></span></div>${g.items.map(it=>`<div class="er" data-i="${esc(it.id)}"><input class="en" value="${esc(it.name)}" maxlength="40" aria-label="Nome">${g.nopar?'':`<input class="ep" value="${it.par}" inputmode="numeric" pattern="[0-9]*" aria-label="Padrão de ${esc(it.name)}">`}${cx?`<input class="ep epc" value="${it.per||0}" inputmode="numeric" pattern="[0-9]*" aria-label="Unidades por caixa de ${esc(it.name)}">`:''}<button type="button" class="ib" data-act="del" aria-label="Tirar ${esc(it.name)}">×</button></div>`).join('')}<button type="button" class="btn gh sm" data-act="add" data-g="${esc(g.id)}">+ Adicionar em ${esc(g.label)}</button></div>`;}).join('');}
 const edRender=()=>{const el=$('#edl');if(el)el.innerHTML=edHtml();};
 function maisHtml(){return`${window.MS?window.MS.card():''}${standalone()?'':'<section class="card"><h3>Instalar no celular</h3><p class="note">Com o app na tela inicial, ele abre em tela cheia e funciona mesmo sem sinal no depósito.</p><button type="button" class="btn pri" data-act="install">Instalar</button></section>'}<section class="card"><h3>Pegar o último fechamento do grupo</h3><p class="note">Se outra pessoa fechou da última vez, cole aqui a mensagem dela do WhatsApp. O app lê os números e o estoque seco de hoje começa a partir deles. Também lê a lista de validades.</p><textarea id="paste" placeholder="Cole aqui a mensagem do fechamento"></textarea><button type="button" class="btn pri" data-act="read">Ler mensagem</button><div id="pres"></div></section>
 <section class="card"><h3>Histórico neste aparelho</h3>${histHtml()}</section>
 <details class="card" id="edc"${edOpen?' open':''}><summary><h3>Itens e padrão da geladeira</h3></summary><p class="note" style="margin-top:8px"><b>Padrão</b> é quanto cabe de cada bebida com a geladeira cheia. <b>un/cx</b> é quantas unidades vêm em cada caixa: a reposição rápida usa isso para abrir caixas do estoque seco.</p><button type="button" class="btn gh sm" data-act="partoday">Usar a geladeira de hoje como padrão</button><div id="edl">${edHtml()}</div><button type="button" class="btn gh sm" data-act="resetcat" style="margin-top:18px">Voltar à lista original</button></details>
 <section class="card"><h3>Começar de novo</h3><p class="note">A geladeira volta ao padrão e o estoque seco volta ao último fechamento.</p><button type="button" class="btn gh sm" data-act="newc">Recomeçar o fechamento</button></section>${rawCard()}
-<p class="foot">Versão 41 (22/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
+<p class="foot">Versão 42 (23/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
 function readMsg(){const box=$('#pres'),r=parseMsg($('#paste').value),hasC=r.nm||r.ns,hasL=r.lots&&r.lots.length;pending=null;
   if(!hasC&&!hasL){box.innerHTML='<p class="err">Não encontrei os números. Cole a mensagem inteira, a partir da linha “Estoque Molhado”, “Estoque Seco” ou “Validades”.</p>';return;}
   pending=r;const date=r.date||addD(S.draft.date,-1),parts=[];
@@ -790,6 +811,7 @@ const ACT={
   today(){const d=S.draft,run=()=>{snap();S.draft=fresh(bizDate());save();go('molhado');toast('Fechamento de hoje começado',true);};
     if(!d.saved||d.dirty)ask('O fechamento de '+nice(d.date)+' não foi enviado. Começar o de hoje mesmo assim?','Começar',run);else run();},
   newc(){ask('Recomeçar o fechamento de '+nice(S.draft.date)+'? A geladeira volta ao padrão e o estoque seco volta ao último fechamento.','Recomeçar',()=>{snap();S.draft=fresh(S.draft.date,true);save();go('molhado');toast('Fechamento recomeçado',true);});},
+  hview(b){const e=histAt(b);if(e)histView(e);},
   hcopy(b){const e=histAt(b);if(e)copyText(fullText(e),'Texto de '+ddmm(e.date)+' copiado');},
   hdel(b){const e=histAt(b);if(e)ask('Apagar o fechamento de '+nice(e.date)+' do histórico?','Apagar',()=>{S.hist=S.hist.filter(h=>h!==e);save();render();});},
   del(b){const it=byId(b.closest('.er').dataset.i);if(!it)return;ask('Tirar “'+it.name+'” da lista?','Tirar',()=>{const g=grpOf(it.id);g.items=g.items.filter(x=>x!==it);save();edRender();});},
