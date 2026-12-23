@@ -121,7 +121,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='limpeza-v1',VERSAO='Versão 11 (22/12)';
+const KEY='limpeza-v1',VERSAO='Versão 12 (23/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -156,7 +156,8 @@ if(S.v<3){const c=S.tasks.find(t=>norm(t.name)==='coifa');const so=S.team.find(p
 if(S.v<4){const a=S.team.find(p=>/^ant+h?ony$/.test(norm(p.name)));if(a)a.name='Abreu';const t=S.tasks.find(t=>norm(t.name)==='prateleiras e potes (cozinha e estoque)');if(t)t.name='Prateleiras e Potes (cozinha)';S.v=4}
 if(S.v<5){const b=S.tasks.find(t=>t.area==='salao'&&norm(t.name)==='lavar o banheiro');if(b){b.peso=2;b.dif=true}S.v=5;MIG=true}
 function placidoOnly(){const pl=S.team.find(p=>norm(p.name)==='placido');if(pl&&!(pl.only&&pl.only.length))pl.only=S.tasks.filter(t=>t.area==='salao'&&/geladeira|guardanapo/.test(norm(t.name))).map(t=>t.id)}
-if(!S.cfg.placido5){placidoOnly();S.cfg.placido5=1;MIG=true}S.weeks=S.weeks||{};S.cfg=S.cfg||{pin:'',store:'Icaraí'};
+if(!S.cfg.placido5){placidoOnly();S.cfg.placido5=1;MIG=true}
+if(!S.cfg.placido6){const pl=S.team.find(p=>norm(p.name)==='placido');if(pl)pl.max=2;S.cfg.placido6=1;MIG=true}S.weeks=S.weeks||{};S.cfg=S.cfg||{pin:'',store:'Icaraí'};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Sem espaço para salvar')}if(window.MS)window.MS.dirty()};
 let ME=localStorage.getItem('limpeza-me')||'';
 let LEADER=sessionStorage.getItem('limpeza-lider')==='1';
@@ -199,20 +200,28 @@ function assign(wk,opts={}){// opts.keep: mantém o que já foi feito; opts.seed
   Object.keys(S.weeks).filter(k=>k<wk).forEach(k=>{const A=S.weeks[k].a||{};for(const s in A){const tid=s.split(/[@#]/)[0],p=A[s];hist[p+'|'+tid]=(hist[p+'|'+tid]||0)+1;if(k===lastWk)last[p+'|'+tid]=1;if(recent.includes(k))past[p]=(past[p]||0)+1}});
   // quem pegou mais nas últimas semanas fica um pouco atrás na fila (compensa semanas desiguais)
   const avgPast={};ppl.forEach(p=>{const same=ppl.filter(q=>(q.area||'cozinha')===(p.area||'cozinha'));avgPast[p.id]=(past[p.id]||0)-same.reduce((t,q)=>t+(past[q.id]||0),0)/same.length});
-  const fixed=new Set();
-  if(opts.keep&&W.a)for(const s of sl){if(markOf(wk,s.id)&&W.a[s.id]){a[s.id]=W.a[s.id];fixed.add(s.id);if(load[a[s.id]]!=null)load[a[s.id]]+=s.t.peso||1;if(s.date)dayLoad[a[s.id]+s.date]=(dayLoad[a[s.id]+s.date]||0)+1}}
+  const fixed=new Set();const cnt={};
+  if(opts.keep&&W.a)for(const s of sl){if(markOf(wk,s.id)&&W.a[s.id]){a[s.id]=W.a[s.id];fixed.add(s.id);cnt[a[s.id]]=(cnt[a[s.id]]||0)+1;if(load[a[s.id]]!=null)load[a[s.id]]+=s.t.peso||1;if(s.date)dayLoad[a[s.id]+s.date]=(dayLoad[a[s.id]+s.date]||0)+1}}
   const canDo=(p,t)=>!(p.only&&p.only.length)||p.only.includes(t.id);
   const cand=s=>ppl.filter(p=>(p.area||'cozinha')===s.t.area&&canDo(p,s.t)&&(s.date?works(p,s.date):[0,1,2,3,4,5,6].some(i=>works(p,addD(wk,i)))));
   const todo=sl.filter(s=>!fixed.has(s.id)).map(s=>({s,c:cand(s),r:R()}));
   // primeiro as vagas com menos gente disponível; depois as mais pesadas
   todo.sort((x,y)=>x.c.length-y.c.length||(y.s.t.peso||1)-(x.s.t.peso||1)||x.r-y.r);
-  for(const {s,c:c0} of todo){const twin=sl.filter(x=>x.t===s.t&&x.date===s.date&&x.id!==s.id).map(x=>a[x.id]).filter(Boolean);const c=c0.filter(p=>!(s.t.excl||[]).includes(p.id)&&!twin.includes(p.id));if(!c.length){a[s.id]='';continue}
+  // quem tem número fixo de tarefas recebe elas primeiro, de forma que alterne entre as semanas
+  const fixedN=ppl.filter(p=>p.max);for(const p of fixedN){const opts2=todo.filter(x=>!x.done&&x.c.includes(p)&&!(x.s.t.excl||[]).includes(p.id));
+    // quantas vezes, nas semanas passadas, a pessoa fez duas tarefas juntas na mesma semana (para variar as duplas)
+    const pair={};Object.keys(S.weeks).filter(k=>k<wk).forEach(k=>{const B=S.weeks[k].a||{};const ts=[...new Set(Object.keys(B).filter(x=>B[x]===p.id).map(x=>x.split(/[@#]/)[0]))];ts.forEach(t1=>ts.forEach(t2=>{if(t1!==t2)pair[t1+'|'+t2]=(pair[t1+'|'+t2]||0)+1}))});
+    const picked=[];const sc2=x=>{const k=p.id+'|'+x.s.t.id;return (last[k]?100:0)+(hist[k]||0)*4+picked.reduce((t,q)=>t+(pair[q+'|'+x.s.t.id]||0)*12,0)+x.r};
+    while((cnt[p.id]||0)<p.max){const left=opts2.filter(x=>!x.done&&!sl.some(o=>o.t===x.s.t&&o.date===x.s.date&&a[o.id]===p.id));if(!left.length)break;left.sort((x,y)=>sc2(x)-sc2(y));const x=left[0];picked.push(x.s.t.id);
+      a[x.s.id]=p.id;x.done=true;load[p.id]+=x.s.t.peso||1;cnt[p.id]=(cnt[p.id]||0)+1;if(x.s.date)dayLoad[p.id+x.s.date]=(dayLoad[p.id+x.s.date]||0)+1}
+    for(const x of []){if((cnt[p.id]||0)>=p.max)break;if(sl.some(o=>o.t===x.s.t&&o.date===x.s.date&&a[o.id]===p.id))continue;a[x.s.id]=p.id;x.done=true;load[p.id]+=x.s.t.peso||1;cnt[p.id]=(cnt[p.id]||0)+1;if(x.s.date)dayLoad[p.id+x.s.date]=(dayLoad[p.id+x.s.date]||0)+1}}
+  for(const {s,c:c0,done} of todo){if(done)continue;const twin=sl.filter(x=>x.t===s.t&&x.date===s.date&&x.id!==s.id).map(x=>a[x.id]).filter(Boolean);const c=c0.filter(p=>!(s.t.excl||[]).includes(p.id)&&!twin.includes(p.id)&&!(p.max&&(cnt[p.id]||0)>=p.max));if(!c.length){a[s.id]='';continue}
     let best=null,bs=1e9;
     for(const p of c){const k=p.id+'|'+s.t.id;
       const sameWk=s.t.dif?sl.filter(x=>x.t===s.t&&x.id!==s.id&&a[x.id]===p.id).length:0;
-      const sc=sameWk*60+(load[p.id]||0)*10+(avgPast[p.id]||0)*4+(hist[k]||0)*4+(last[k]?(p.only&&p.only.length?6:30):0)+(s.date?(dayLoad[p.id+s.date]||0)*6:0)+R()*3;
+      const sc=sameWk*60+(load[p.id]||0)*10+(avgPast[p.id]||0)*4+(hist[k]||0)*4+(last[k]?(p.only&&p.only.length&&!p.max?6:30):0)+(s.date?(dayLoad[p.id+s.date]||0)*6:0)+R()*3;
       if(sc<bs){bs=sc;best=p}}
-    a[s.id]=best.id;load[best.id]+=s.t.peso||1;if(s.date)dayLoad[best.id+s.date]=(dayLoad[best.id+s.date]||0)+1}
+    a[s.id]=best.id;load[best.id]+=s.t.peso||1;cnt[best.id]=(cnt[best.id]||0)+1;if(s.date)dayLoad[best.id+s.date]=(dayLoad[best.id+s.date]||0)+1}
   S.weeks[wk]={seed,a,gen:Date.now()};
   // guarda só as últimas 16 semanas
   const ks=Object.keys(S.weeks).sort();while(ks.length>16){delete S.weeks[ks.shift()]}
@@ -306,7 +315,7 @@ function vLider(){
   h+=`<button class="btn full" data-act="lock">🔒 Sair da área da líder</button>`;
   return h}
 function vAjustes(){let h='';const L=LEADER;
-  h+=`<div class="card"><h2>👥 Equipe e folgas</h2><p class="muted" style="margin:0 0 6px">Em vermelho, os dias de folga de cada pessoa.</p>${Object.keys(AREA).map(a=>`<h3>${a=='salao'?'🍽️':'🍳'} ${AREA[a]}</h3>`+S.team.filter(p=>(p.area||'cozinha')===a).map(p=>`<div class="li" data-pid="${p.id}" style="flex-wrap:wrap"><div class="t" style="flex:1 1 120px">${esc(p.name)}${p.on===false?' <small>fora da escala</small>':''}${p.only&&p.only.length?`<small>só: ${esc(p.only.map(id=>(S.tasks.find(t=>t.id===id)||{}).name).filter(Boolean).join(', '))}</small>`:''}</div><div class="dw off">${[1,2,3,4,5,6,0].map(i=>`<button data-act="${L?'offday':'need'}" data-d="${i}" class="${(p.off||[]).includes(i)?'on':''}">${DIA[i]}</button>`).join('')}</div>${L?`<button class="btn sm" data-act="pedit">Editar</button>`:''}</div>`).join('')).join('')}${L?`<button class="btn full" style="margin-top:10px" data-act="padd">+ Pessoa</button>`:''}</div>`;
+  h+=`<div class="card"><h2>👥 Equipe e folgas</h2><p class="muted" style="margin:0 0 6px">Em vermelho, os dias de folga de cada pessoa.</p>${Object.keys(AREA).map(a=>`<h3>${a=='salao'?'🍽️':'🍳'} ${AREA[a]}</h3>`+S.team.filter(p=>(p.area||'cozinha')===a).map(p=>`<div class="li" data-pid="${p.id}" style="flex-wrap:wrap"><div class="t" style="flex:1 1 120px">${esc(p.name)}${p.on===false?' <small>fora da escala</small>':''} ${p.max?`<small>${p.max} por semana</small>`:''}${p.only&&p.only.length?`<small>só: ${esc(p.only.map(id=>(S.tasks.find(t=>t.id===id)||{}).name).filter(Boolean).join(', '))}</small>`:''}</div><div class="dw off">${[1,2,3,4,5,6,0].map(i=>`<button data-act="${L?'offday':'need'}" data-d="${i}" class="${(p.off||[]).includes(i)?'on':''}">${DIA[i]}</button>`).join('')}</div>${L?`<button class="btn sm" data-act="pedit">Editar</button>`:''}</div>`).join('')).join('')}${L?`<button class="btn full" style="margin-top:10px" data-act="padd">+ Pessoa</button>`:''}</div>`;
   h+=`<div class="card"><h2>🧽 Tarefas</h2>${Object.keys(AREA).map(a=>`<h3>${AREA[a]}</h3>`+S.tasks.filter(t=>t.area===a).map(t=>`<div class="li" data-tid="${t.id}"><div class="t">${esc(t.name)}<small>${t.days&&t.days.length?t.days.slice().sort((x,y)=>((x+6)%7)-((y+6)%7)).map(i=>DIA[i]).join(', '):'1x na semana'}${(t.qtd||1)>1?' · '+t.qtd+' pessoas':''}${t.dif?' · varia a pessoa':''}${t.turno?' · '+esc(t.turno):''}${(t.peso||1)>1?' · pesada (vale '+t.peso+')':''}${(t.excl||[]).length?' · sem '+esc(t.excl.map(pname).join(', ')):''}</small></div>${L?`<button class="btn sm" data-act="tedit">Editar</button>`:''}</div>`).join('')).join('')}${L?`<button class="btn full" style="margin-top:10px" data-act="tadd">+ Nova tarefa</button>`:''}</div>`;
   h+=window.MS?window.MS.card():'';
   if(L)h+=`<div class="card"><h2>🔑 PIN da líder</h2><button class="btn" data-act="pinreset">Trocar PIN</button></div>`;
@@ -324,9 +333,10 @@ const pinHash=p=>String(hashN('monarca-pin|'+p));
 const pinOK=v=>pinHash(String(v).trim())===(S.cfg.pin||PIN_LOJA);
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();return ok}}
 const wa=t=>{location.href='https://wa.me/?text='+encodeURIComponent(t)};
-let sheetA='cozinha',sheetO=[];
-function personSheet(p){p=p||{name:'',off:[],on:true,area:'cozinha'};sheetA=p.area||'cozinha';sheetO=(p.only||[]).slice();sheet(`<h3>${p.id?'Editar pessoa':'Nova pessoa'}</h3><label class="f">Nome</label><input class="tx" id="pn" value="${esc(p.name)}">
+let sheetA='cozinha',sheetO=[],sheetM=0;
+function personSheet(p){p=p||{name:'',off:[],on:true,area:'cozinha'};sheetA=p.area||'cozinha';sheetO=(p.only||[]).slice();sheetM=p.max||0;sheet(`<h3>${p.id?'Editar pessoa':'Nova pessoa'}</h3><label class="f">Nome</label><input class="tx" id="pn" value="${esc(p.name)}">
   <label class="f">Trabalha no</label><div class="chips" id="par">${Object.keys(AREA).map(a=>`<button class="chip ${sheetA==a?'on':''}" data-act="parea" data-a="${a}">${AREA[a]}</button>`).join('')}</div><p class="muted" style="margin:4px 0 0">A pessoa só recebe tarefas dessa área.</p>
+  <label class="f">Tarefas por semana</label><div class="chips" id="pmx">${[0,1,2,3,4,5].map(n=>`<button class="chip ${(p.max||0)==n?'on':''}" data-act="pmax" data-n="${n}">${n?n:'sem limite'}</button>`).join('')}</div>
   <label class="f">Só faz estas tarefas (deixe tudo apagado = todas da área)</label><div class="chips" id="pon2">${S.tasks.filter(t=>t.area===sheetA).map(t=>`<button class="chip ${(p.only||[]).includes(t.id)?'on':''}" data-act="ponly" data-id="${t.id}">${esc(t.name)}</button>`).join('')}</div><label class="tog" style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="pon" ${p.on!==false?'checked':''} style="width:22px;height:22px;accent-color:#121212">Entra no sorteio</label><button class="btn pri full" style="margin-top:12px" data-act="psave" data-id="${p.id||''}">Salvar</button>${p.id?`<button class="btn red full" style="margin-top:8px" data-act="pdel" data-id="${p.id}">Tirar da equipe</button>`:''}`)}
 function taskSheet(t){t=t||{name:'',area:S.ui.area||'salao',days:[],peso:1,g:99};sheet(`<h3>${t.id?'Editar tarefa':'Nova tarefa'}</h3><label class="f">Nome</label><input class="tx" id="tn" value="${esc(t.name)}">
   <label class="f">Lugar (só para separar as mensagens)</label><div class="chips" id="tar">${Object.keys(AREA).map(a=>`<button class="chip ${t.area==a?'on':''}" data-act="tarea" data-a="${a}">${AREA[a]}</button>`).join('')}</div>
@@ -385,7 +395,8 @@ const ACT={
   need(){needLeader(()=>render())},
   offday(b){const p=person(b.closest('[data-pid]').dataset.pid),d=+b.dataset.d;p.off=p.off||[];const i=p.off.indexOf(d);if(i>=0)p.off.splice(i,1);else p.off.push(d);save();render()},
   padd(){personSheet()},pedit(b){personSheet(person(b.closest('[data-pid]').dataset.pid))},
-  psave(b){const nm=$('#pn').value.trim();if(!nm){toast('Digite o nome');return}let p=b.dataset.id?person(b.dataset.id):null;if(!p){p={id:uid(),off:[]};S.team.push(p)}const ch=p.area!==sheetA||JSON.stringify(p.only||[])!==JSON.stringify(sheetO);p.name=nm;p.on=$('#pon').checked;p.area=sheetA;p.only=sheetO.filter(id=>S.tasks.some(t=>t.id===id&&t.area===sheetA));if(ch){const wk=wkOf(0);if(S.weeks[wk])assign(wk,{keep:true,seed:S.weeks[wk].seed})}save();closeSheet();render()},
+  psave(b){const nm=$('#pn').value.trim();if(!nm){toast('Digite o nome');return}let p=b.dataset.id?person(b.dataset.id):null;if(!p){p={id:uid(),off:[]};S.team.push(p)}const ch=p.area!==sheetA||JSON.stringify(p.only||[])!==JSON.stringify(sheetO)||(p.max||0)!==sheetM;p.max=sheetM||0;p.name=nm;p.on=$('#pon').checked;p.area=sheetA;p.only=sheetO.filter(id=>S.tasks.some(t=>t.id===id&&t.area===sheetA));if(ch){const wk=wkOf(0);if(S.weeks[wk])assign(wk,{keep:true,seed:S.weeks[wk].seed})}save();closeSheet();render()},
+  pmax(b){sheetM=+b.dataset.n;document.querySelectorAll('#pmx .chip').forEach(c=>c.classList.toggle('on',+c.dataset.n===sheetM))},
   ponly(b){const id=b.dataset.id,i=sheetO.indexOf(id);if(i>=0)sheetO.splice(i,1);else sheetO.push(id);b.classList.toggle('on')},
   parea(b){sheetA=b.dataset.a;document.querySelectorAll('#par .chip').forEach(c=>c.classList.toggle('on',c.dataset.a===sheetA))},
   pdel(b){ask('Tirar '+esc(pname(b.dataset.id))+' da equipe? As tarefas dela que ainda não foram feitas vão para outras pessoas.','Tirar',()=>{const id=b.dataset.id;S.team=S.team.filter(p=>p.id!==id);const wk=wkOf(0);if(S.weeks[wk])assign(wk,{keep:true,seed:S.weeks[wk].seed});save();render()})},
