@@ -121,7 +121,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='limpeza-v1',VERSAO='Versão 15 (23/12)';
+const KEY='limpeza-v1',VERSAO='Versão 16 (23/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -294,7 +294,7 @@ function vSemana(){const wk=wkOf(WK),ar=S.ui.area||'salao';const R=rows(wk,s=>s.
   for(let i=0;i<7;i++){const d=addD(wk,i);const dr=R.filter(r=>r.date===d);if(!dr.length)continue;
     const off=team().filter(p=>(p.area||'cozinha')===ar&&!works(p,d)).map(p=>p.name);
     h+=`<div class="dayh">${DIAL[dow(d)]} ${br(d)}<span>${off.length?'folga: '+esc(off.join(', ')):'todos trabalham'}</span></div>`+dr.map(r=>tkHtml(r)).join('')}
-  h+=`<div class="row" style="margin-top:12px"><button class="btn pri" data-act="msgcopy" data-a="${ar}">📋 Copiar escala</button><button class="btn wa" data-act="msgwa" data-a="${ar}">WhatsApp</button></div>`;
+  if(LEADER)h+=`<div class="row" style="margin-top:12px"><button class="btn pri" data-act="msgcopy" data-a="${ar}">📋 Copiar escala</button><button class="btn wa" data-act="msgwa" data-a="${ar}">WhatsApp</button></div>`;
   return h}
 function vLider(){
   if(!LEADER)return `<div class="card"><h2>⭐ Área da líder</h2><p class="muted" style="margin:0">${S.cfg.lider?'Líder: <b>'+esc(S.cfg.lider)+'</b>':''}</p><label class="f">PIN</label><input class="tx" id="pin" inputmode="numeric" maxlength="6" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore style="-webkit-text-security:disc"><button class="btn pri full" style="margin-top:12px" data-act="unlock">Entrar</button></div>`;
@@ -369,10 +369,10 @@ const ACT={
     const ppl=team().filter(p=>(p.area||'cozinha')===s.t.area&&!(p.only&&p.only.length&&!p.only.includes(s.t.id))&&!(s.t.excl||[]).includes(p.id)&&(s.date?works(p,s.date):true));const cnt=p=>slots(wk).filter(x=>A[x.id]===p.id).length;
     sheet(`<h3>${esc(s.t.name)}</h3><p class="muted">${s.date?DIAL[dow(s.date)]+' '+br(s.date)+' · só aparece quem trabalha nesse dia':'Durante a semana'}</p>${ppl.map(p=>`<div class="li"><div class="t">${esc(p.name)}<small>${cnt(p)} tarefa(s) nesta semana</small></div><button class="btn sm ${A[sid]===p.id?'pri':''}" data-act="setp" data-sid="${sid}" data-id="${p.id}">${A[sid]===p.id?'✓ Atual':'Escolher'}</button></div>`).join('')}`)})},
   setp(b){const wk=wkOf(WK);S.weeks[wk].a[b.dataset.sid]=b.dataset.id;S.offers=S.offers.filter(o=>o.id!==wk+'|'+b.dataset.sid);save();closeSheet();render();toast('Trocado para '+pname(b.dataset.id))},
-  msgcopy(b){copyTxt(areaMsg(b.dataset.a)).then(ok=>toast(ok?'Escala copiada ✓':'Não consegui copiar'))},
-  msgwa(b){wa(areaMsg(b.dataset.a))},
-  lembrete(){wa(lembrete())},
-  resumo(){wa(resumo())},
+  msgcopy(b){if(!LEADER){needLeader(()=>render());return}copyTxt(areaMsg(b.dataset.a)).then(ok=>toast(ok?'Escala copiada ✓':'Não consegui copiar'))},
+  msgwa(b){if(!LEADER){needLeader(()=>render());return}wa(areaMsg(b.dataset.a))},
+  lembrete(){if(!LEADER){needLeader(()=>render());return}wa(lembrete())},
+  resumo(){if(!LEADER){needLeader(()=>render());return}wa(resumo())},
   info(b){const sid=b.dataset.sid2||b.closest('[data-sid]')?.dataset.sid;if(!sid)return;const wk=b.dataset.sid2?wkOf(0):wkOf(S.ui.tab==='minhas'?0:WK);ensure(wk);const s=slots(wk).find(x=>x.id===sid);if(!s)return;const A=S.weeks[wk].a,m=markOf(wk,sid),of=offerOf(wk,sid);
     const past=Object.keys(S.weeks).filter(k=>k<wk).sort().slice(-6).reverse().map(k=>{const B=S.weeks[k].a||{};const who=[...new Set(Object.keys(B).filter(x=>x.split(/[@#]/)[0]===s.t.id).map(x=>pname(B[x])))];return who.length?`<div class="li"><div class="t">${br(k)}</div><span>${esc(who.join(', '))}</span></div>`:''}).join('');
     const mine=A[sid]===ME&&!m;
