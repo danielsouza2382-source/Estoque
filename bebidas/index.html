@@ -317,7 +317,7 @@ const DEF=[
  {id:'monster',nopar:true,lotPer:6,label:'Monster 473ml',title:'Monster Energy 473ml',emoji:'⚡',section:'Monster & Coca 1,5l',mode:'un',per:0,pre:'Monster ',suf:'',items:[['mon-trad','Tradicional',6],['mon-tzero','Tradicional Zero',0],['mon-azero','Absolutely Zero',0],['mon-doc','The Doctor',0],['mon-mango','Mango Loco',1],['mon-rio','Rio Punch',0],['mon-peach','Ultra Peachy Keen',1],['mon-melon','Ultra Watermelon',2]]},
  {id:'pet',lotPer:6,label:'Coca 1,5l',title:'',emoji:'🥤',section:'Monster & Coca 1,5l',mode:'un',per:0,pre:'',suf:'',items:[['pet-coca','Coca Cola 1,5l',5],['pet-zero','Coca Zero 1,5l',1]]},
  {id:'latas',label:'Latas',title:'',emoji:'🥫',section:'Latas',mode:'cxun',per:12,pre:'',suf:' (lata)',items:[['lt-coca','Coca Cola',62],['lt-zero','Coca Zero',74],['lt-guar','Guaraná Antarctica',24],['lt-gzero','Guaraná Zero',25],['lt-fuva','Fanta Uva',12],['lt-flar','Fanta Laranja',12],['lt-spr','Sprite',11],['lt-sprz','Sprite Zero',0],['lt-sch','Schweppes Citrus',12],['lt-dvu','Del Valle de Uva',11,6],['lt-dvp','Del Valle de Pêssego',11,6]]},
- {id:'gc',label:'Garrafas e copos',title:'',emoji:'🧃',section:'Garrafas e copos',mode:'cxun',per:6,pre:'',suf:'',items:[['lt-agua','Água Mineral',7,12],['lt-gas','Água com Gás',7,12],['lt-itp','Ice Tea de Pêssego',6,6],['lt-itl','Ice Tea de Limão',6,6],['lt-gvita','Guaravita',38,24]]},
+ {id:'gc',label:'Garrafas e copos',title:'',emoji:'🧃',section:'Garrafas e copos',mode:'cxun',per:6,pre:'',suf:'',items:[['lt-agua','Água Mineral',7,12],['lt-gas','Água com Gás',7,12],['lt-itp','Ice Tea de Pêssego',6,12],['lt-itl','Ice Tea de Limão',6,12],['lt-gvita','Guaravita',38,24]]},
  {id:'ks',label:'Ks',title:'',emoji:'🍾',section:'Ks',mode:'cxun',per:24,pre:'',suf:' (Ks)',items:[['ks-coca','Coca Cola',21],['ks-zero','Coca Zero',28],['ks-fuva','Fanta Uva',7],['ks-flar','Fanta Laranja',7],['ks-spr','Sprite',7],['lt-hnk','Heineken',7]]}
 ];
 /* Estoque seco de 28/11: [caixas, unidades] */
@@ -357,7 +357,14 @@ if(!S||!S.cat||!Array.isArray(S.cat.groups)||!Array.isArray(S.hist)){const cat=d
   if((S.v||1)<4){const mg=S.cat.groups.find(g=>g.id==='monster');if(mg)mg.nopar=true;S.v=4;}
   if((S.v||1)<5){const G=S.cat.groups,gc=G.find(g=>g.id==='gc');if(gc){const mv5=[];for(const id of['lt-agua','lt-gas'])for(const g of G){if(g===gc)continue;const i=g.items.findIndex(x=>x.id===id);if(i>=0)mv5.push(g.items.splice(i,1)[0]);}gc.items.unshift(...mv5);}S.v=5;}
   if((S.v||1)<6){const mg=S.cat.groups.find(g=>g.id==='monster');if(mg&&!mg.lotPer)mg.lotPer=6;S.v=6;}
-  if((S.v||1)<7){const pg=S.cat.groups.find(g=>g.id==='pet');if(pg&&!pg.lotPer)pg.lotPer=6;S.v=7;}})();
+  if((S.v||1)<7){const pg=S.cat.groups.find(g=>g.id==='pet');if(pg&&!pg.lotPer)pg.lotPer=6;S.v=7;}
+  if((S.v||1)<8){/* caixa de Ice Tea tem 12, não 6: converte o que está salvo sem perder unidade */
+    const re=(v,a,b)=>{if(!v)return v;const n=(v.cx||0)*a+(v.un||0);return{...v,cx:Math.floor(n/b),un:n%b};};
+    for(const g of S.cat.groups)for(const it of g.items)if((it.id==='lt-itp'||it.id==='lt-itl')&&(+it.per||+g.per||0)===6){it.per=12;
+      if(S.draft&&S.draft.seco&&S.draft.seco[it.id])S.draft.seco[it.id]=re(S.draft.seco[it.id],6,12);
+      for(const h of S.hist||[])if(h.seco&&h.seco[it.id])h.seco[it.id]=re(h.seco[it.id],6,12);
+      for(const l of S.lots||[])if(l.item===it.id){const r=re(l,6,12);l.cx=r.cx;l.un=r.un;}}
+    S.v=8;}})();
 const byDate=(a,b)=>a.date<b.date?1:a.date>b.date?-1:0;
 S.hist.sort(byDate);
 let sT=0;
@@ -700,7 +707,7 @@ function maisHtml(){return`${window.MS?window.MS.card():''}${standalone()?'':'<s
 <section class="card"><h3>Histórico neste aparelho</h3>${histHtml()}</section>
 <details class="card" id="edc"${edOpen?' open':''}><summary><h3>Itens e padrão da geladeira</h3></summary><p class="note" style="margin-top:8px"><b>Padrão</b> é quanto cabe de cada bebida com a geladeira cheia. <b>un/cx</b> é quantas unidades vêm em cada caixa: a reposição rápida usa isso para abrir caixas do estoque seco.</p><button type="button" class="btn gh sm" data-act="partoday">Usar a geladeira de hoje como padrão</button><div id="edl">${edHtml()}</div><button type="button" class="btn gh sm" data-act="resetcat" style="margin-top:18px">Voltar à lista original</button></details>
 <section class="card"><h3>Começar de novo</h3><p class="note">A geladeira volta ao padrão e o estoque seco volta ao último fechamento.</p><button type="button" class="btn gh sm" data-act="newc">Recomeçar o fechamento</button></section>${rawCard()}
-<p class="foot">Versão 44 (25/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
+<p class="foot">Versão 45 (25/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
 function readMsg(){const box=$('#pres'),r=parseMsg($('#paste').value),hasC=r.nm||r.ns,hasL=r.lots&&r.lots.length;pending=null;
   if(!hasC&&!hasL){box.innerHTML='<p class="err">Não encontrei os números. Cole a mensagem inteira, a partir da linha “Estoque Molhado”, “Estoque Seco” ou “Validades”.</p>';return;}
   pending=r;const date=r.date||addD(S.draft.date,-1),parts=[];
