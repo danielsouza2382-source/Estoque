@@ -236,5 +236,6 @@ import('./sync.js').then(m=>{window.MSC=m.create({app:'chat',col:'cozinha',prefi
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
 </script>
+<script>if('serviceWorker' in navigator&&navigator.serviceWorker.controller){navigator.serviceWorker.addEventListener('controllerchange',()=>{if(window.__rl)return;window.__rl=1;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){window.addEventListener('blur',()=>location.reload(),{once:true,capture:true});}else location.reload();});}</script>
 </body>
 </html>
