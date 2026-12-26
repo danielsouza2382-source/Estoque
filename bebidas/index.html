@@ -156,6 +156,13 @@ h1{margin:0;font:700 38px/1.05 Archivo,sans-serif}
 .btn:disabled{opacity:.4;cursor:default}
 .chat{margin-top:16px;padding:18px max(4vw,12px) 26px;background:var(--chat)}
 .bub{max-width:560px;margin-left:auto;padding:10px 12px 12px;border-radius:14px 14px 4px 14px;background:var(--bub);color:var(--bubink);font:15px/1.42 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 1px 1px rgba(0,0,0,.14);overflow-wrap:anywhere}
+.vbtn:disabled{opacity:.35}
+@media (max-width:480px){.hbtns{gap:6px}.vbtn{width:40px;height:40px}.vbtn svg{width:21px;height:21px}h1{font-size:30px!important}}
+@media (max-width:360px){.vbtn{width:36px;height:36px}h1{font-size:26px!important}}
+.dsp-why{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.dsp-why button,.dsp-from button{border:2px solid var(--ink);background:#fff;border-radius:999px;padding:6px 11px;font-weight:800;font-size:14px}.dsp-why button.on,.dsp-from button.on{background:var(--ink);color:var(--y,#ffd21f)}
+.dsp-from{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 10px}.dsp-from button{padding:7px 4px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsp-li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.dsp-li .t{flex:1;min-width:0}.dsp-li small{display:block;color:var(--mut);font-weight:600}.dsp-li b{font-size:17px;white-space:nowrap}.dsp-li .x{border:2px solid var(--ink);background:#fff;border-radius:10px;width:36px;height:36px;font-weight:900;flex:none}
+.dsp-q{display:flex;align-items:center;gap:8px;margin-top:8px}.dsp-q button{width:44px;height:44px;border:2px solid var(--ink);border-radius:12px;background:#fff;font-size:22px;font-weight:900}.dsp-q input{width:70px;height:44px;text-align:center;border:2px solid var(--ink);border-radius:12px;font:inherit;font-size:18px;font-weight:800}
 .card{margin:16px max(4vw,16px);padding:16px;border:1.5px solid var(--line);border-radius:16px}
 .card h3{margin:0 0 6px;font:700 22px/1.15 Archivo,sans-serif}
 .note{margin:0 0 12px;font-size:15px;color:var(--mut)}
@@ -290,7 +297,7 @@ nav.tabs button[aria-current=page] .ic{background:transparent;color:var(--ink)}
     <div class="date"><button type="button" data-act="dprev" aria-label="Dia anterior">‹</button><span id="dtxt"></span><button type="button" data-act="dnext" aria-label="Dia seguinte">›</button></div>
   </div>
   <div class="r2"><h1 id="ttl">Geladeira</h1>
-    <div class="hbtns"><a class="vbtn" href="../?inicio=1" aria-label="Voltar para o início" style="text-decoration:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></a><button type="button" class="vbtn" data-act="calc" aria-label="Calculadora de reposição"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8 6.5h8v3H8zM8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg></button><button type="button" class="vbtn" data-tab="validades" aria-label="Validades dos lotes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v3l2 1.2"/></svg><span class="bdg" id="vbdg" hidden></span></button></div>
+    <div class="hbtns"><a class="vbtn" href="../?inicio=1" aria-label="Voltar para o início" style="text-decoration:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></a><button type="button" class="vbtn" id="undob" data-act="undolast" aria-label="Desfazer a última alteração" title="Desfazer" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button type="button" class="vbtn" data-act="calc" aria-label="Calculadora de reposição"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8 6.5h8v3H8zM8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg></button><button type="button" class="vbtn" data-tab="validades" aria-label="Validades dos lotes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v3l2 1.2"/></svg><span class="bdg" id="vbdg" hidden></span></button></div>
   </div>
   <div class="sum" id="sum" aria-live="polite"></div>
   <div class="qa" id="qa"></div>
@@ -369,7 +376,26 @@ for(const g of S.cat.groups)for(const it of g.items)if((it.id==='lt-itp'||it.id=
 const byDate=(a,b)=>a.date<b.date?1:a.date>b.date?-1:0;
 S.hist.sort(byDate);
 let sT=0;
-function flush(){if(!mem)return;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){mem=false;}if(window.MS)window.MS.dirty();}
+/* desfazer a última alteração (várias vezes, até 40 passos) */
+const UK='bebidas-desfazer';let UST=[],UB=null,UT=0;try{UST=JSON.parse(localStorage.getItem(UK)||'[]')||[]}catch(e){UST=[]}
+const ustate=()=>JSON.stringify({d:S.draft,l:S.lots});
+function utrack(){const cur=ustate();if(UB===null){UB=cur;return;}if(cur===UB)return;const now=Date.now();
+  if(now-UT>2500||!UST.length){UST.push({s:UB,t:now});if(UST.length>40)UST.shift();}UT=now;UB=cur;
+  try{localStorage.setItem(UK,JSON.stringify(UST))}catch(e){}ubtn();}
+function ubtn(){const b=$('#undob');if(b){b.disabled=!UST.length;b.classList.toggle('on',!!UST.length);}}
+function udiff(a,b){const out=[],A=a.d||{},B=b.d||{};if(A.date!==B.date)return['volta para o fechamento de '+nice(A.date)];
+  for(const it of items()){const x=(A.molhado||{})[it.id]||0,y=(B.molhado||{})[it.id]||0;if(x!==y)out.push('Geladeira · '+it.name+': '+y+' → '+x);
+    const p=cu((A.seco||{})[it.id]),q=cu((B.seco||{})[it.id]);if(p!==q)out.push('Estoque seco · '+it.name+': '+q+' → '+p);}
+  if((A.vazias||0)!==(B.vazias||0))out.push('Ks vazias: '+(B.vazias||0)+' → '+(A.vazias||0));
+  const da=(A.desp||[]).length,db=(B.desp||[]).length;if(da!==db)out.push(da<db?'desperdício apagado':'desperdício de volta');
+  const la=JSON.stringify(a.l||[]),lb=JSON.stringify(b.l||[]);if(la!==lb)out.push('lotes de validade');
+  return out;}
+function undoLast(){clearTimeout(sT);utrack();const e=UST.pop();if(!e){toast('Nada para desfazer');return;}
+  const o=JSON.parse(e.s),now=JSON.parse(ustate()),ch=udiff(o,now);S.draft=o.d;S.lots=o.l;if(S.draft)S.draft.dirty=true;UB=ustate();UT=0;
+  try{localStorage.setItem(UK,JSON.stringify(UST))}catch(_){}
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(_){}if(window.MS)window.MS.dirty();render();ubtn();
+  toast('Desfeito'+(ch.length?': '+ch.slice(0,2).join(' · ')+(ch.length>2?' e mais '+(ch.length-2):''):'')+(UST.length?' · toque de novo para voltar mais':''));}
+function flush(){if(!mem)return;utrack();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){mem=false;}if(window.MS)window.MS.dirty();}
 function save(){clearTimeout(sT);sT=setTimeout(flush,200);}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(typeof flushSteps==='function')flushSteps();clearTimeout(sT);flush();}});
 
@@ -387,12 +413,12 @@ const sv=id=>S.draft.seco[id]||{cx:0,un:0};
 const tot=v=>v?(v.cx||0)+(v.un||0):0;
 function fresh(date,ignoreSame){
   const same=!ignoreSame&&S.hist.find(h=>h.date===date);
-  if(same)return{date,molhado:{...same.molhado},seco:clone(same.seco),vazias:same.vazias||0,saved:true,dirty:false};
+  if(same)return{date,molhado:{...same.molhado},seco:clone(same.seco),vazias:same.vazias||0,desp:clone(same.desp||[]),saved:true,dirty:false};
   const p=S.hist.find(h=>h.date<date),m={};items().forEach(it=>{const pm=p&&p.molhado?p.molhado[it.id]||0:0;const pv=(p&&p.seco||{})[it.id]||{},per=perOf(it),ps=(pv.un||0)+(per>0?(pv.cx||0)*per:0);m[it.id]=noPar(it)?pm:(p?Math.min(it.par,pm+ps):it.par);});
-  return{date,molhado:m,seco:p?clone(p.seco):{},vazias:p?p.vazias||0:0,saved:false,dirty:false};
+  return{date,molhado:m,seco:p?clone(p.seco):{},vazias:p?p.vazias||0:0,desp:[],saved:false,dirty:false};
 }
 function upsert(e){S.hist=S.hist.filter(h=>h.date!==e.date);S.hist.push(e);S.hist.sort(byDate);if(S.hist.length>120)S.hist.length=120;}
-function commit(){const d=S.draft;let by='';try{by=(JSON.parse(localStorage.getItem('monarca-sync')||'{}').name||'').trim()}catch(e){}upsert({date:d.date,molhado:{...d.molhado},seco:clone(d.seco),vazias:d.vazias||0,savedAt:Date.now(),src:'app',by});d.saved=true;d.dirty=false;save();}
+function commit(){const d=S.draft;let by='';try{by=(JSON.parse(localStorage.getItem('monarca-sync')||'{}').name||'').trim()}catch(e){}upsert({date:d.date,molhado:{...d.molhado},seco:clone(d.seco),vazias:d.vazias||0,desp:clone(d.desp||[]),savedAt:Date.now(),src:'app',by});d.saved=true;d.dirty=false;save();}
 
 /* Mensagem do grupo */
 const un=n=>n>0?n+' un':'0';
@@ -405,7 +431,10 @@ function block(k,e){
   if(k==='s')L.push('','♻️ *Ks vazias:* '+(e.vazias||0)+' unidades');
   return L.join('\n');
 }
-const fullText=e=>block('m',e)+'\n\n━━━━━━━━━━━━━━━\n\n'+block('s',e);
+const despBlock=e=>{const D=e.desp||[];if(!D.length)return'';const L=['🗑️ *DESPERDÍCIO* · '+nice(e.date)],tot=D.reduce((a,x)=>a+(+x.q||0),0);
+  for(const x of D)L.push('• '+x.name+': '+x.q+' un'+(x.why?' ('+x.why.toLowerCase()+')':''));
+  L.push('','*Total:* '+tot+(tot===1?' unidade':' unidades'));const who=[...new Set(D.map(x=>x.by).filter(Boolean))];if(who.length)L.push('_Registrado por: '+who.join(', ')+'_');return L.join('\n');};
+const fullText=e=>block('m',e)+'\n\n━━━━━━━━━━━━━━━\n\n'+block('s',e)+((e.desp||[]).length?'\n\n━━━━━━━━━━━━━━━\n\n'+despBlock(e):'');
 const waHtml=t=>t.split('\n').map(l=>esc(l).replace(/\*([^*]+)\*/g,'<b>$1</b>').replace(/(^|\s)_([^_]+)_(?=\s|$)/g,'$1<i>$2</i>')).join('<br>');
 
 /* Validades por lote */
@@ -458,7 +487,7 @@ function parseMsg(txt){
     const n=nz(line),hm=n.match(/estoque (molhado|seco)/);
     if(hm){mode=hm[1]==='molhado'?'m':'s';sec=null;const dm=line.match(/(\d{1,2}) ?\/ ?(\d{1,2})(?: ?\/ ?(\d{2,4}))?/);if(dm&&!r.date)r.date=inferDate(+dm[1],+dm[2],dm[3]?+dm[3]:0);continue;}
     if(/^validades( |$)/.test(n)){mode='v';if(!r.lots)r.lots=[];continue;}
-    if(/^avisos( |$)/.test(n)){mode=null;continue;}
+    if(/^avisos( |$)/.test(n)||/^desperdicio( |$)/.test(n)){mode=null;continue;}
     if(!mode)continue;
     const ci=line.indexOf(':');
     if(mode==='v'&&ci<0){const dm=line.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
@@ -669,8 +698,24 @@ function compHtml(a){if(!a.cids.length)return'';
     return`<div class="cr" data-id="${esc(id)}"><div class="nm"><b>${esc(dname(it))}</b><small>${m} de ${it.par} · vai ${f} un${f<it.par-m?' <em>(só tem '+av+')</em>':''} · no estoque: ${esc(cu(sv(id)))}</small></div><button type="button" class="btn gh sm" data-act="fill1">Completar</button></div>`;}).join('');
   return`<div class="al"><b>Dá pra completar a geladeira</b>${rows}${a.cids.length>1?`<button type="button" class="btn pri sm" data-act="fillall" style="margin-top:8px">Completei tudo</button>`:''}</div>`;}
 const rawCard=()=>'<div class="card" id="rawc" hidden><p class="note">Não deu para copiar sozinho. Toque e segure no texto abaixo e escolha Copiar.</p><textarea id="raw" readonly></textarea></div>';
+/* Desperdício (lata estourada, amassada...) */
+let dF={item:'',q:1,why:'Estourada',outro:'',from:'nao',open:false};
+const WHY=['Estourada','Amassada','Vazando','Vencida','Quebrada','Outro'];
+function despHtml(){const D=S.draft.desp||[];let h=`<section class="card"><h3>🗑️ Desperdício${D.length?' · '+D.reduce((a,x)=>a+(+x.q||0),0)+' un':''}</h3>`;
+  h+=D.length?D.map((x,i)=>`<div class="dsp-li"><div class="t">${esc(x.name)}<small>${esc(x.why||'sem motivo')}${x.from==='gel'?' · tirado da geladeira':x.from==='seco'?' · tirado do estoque seco':''}${x.by?' · por '+esc(x.by):''}</small></div><b>${x.q} un</b><button type="button" class="x" data-act="dspdel" data-i="${i}" aria-label="Apagar">✕</button></div>`).join(''):'<p class="note" style="margin:0 0 8px">Nenhum desperdício registrado hoje.</p>';
+  if(!dF.open)return h+`<button type="button" class="btn" data-act="dspopen" style="margin-top:10px;width:100%">+ Registrar desperdício</button><p class="note" style="margin:8px 0 0">Vai no final da mensagem do grupo.</p></section>`;
+  h+=`<label class="fl" style="margin-top:12px">Bebida<select id="dit"><option value="">Escolha a bebida</option>${optHtml(dF.item)}</select></label>
+  <div class="fl">Quantidade (unidades)<div class="dsp-q"><button type="button" data-act="dspq" data-d="-1" aria-label="Menos">−</button><input id="dq" value="${dF.q}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Quantidade"><button type="button" data-act="dspq" data-d="1" aria-label="Mais">+</button></div></div>
+  <div class="fl">Motivo<div class="dsp-why">${WHY.map(w=>`<button type="button" data-act="dspwhy" data-w="${w}" class="${dF.why===w?'on':''}">${w}</button>`).join('')}</div>${dF.why==='Outro'?`<input id="dwo" value="${esc(dF.outro)}" placeholder="Qual o motivo?" autocomplete="off" style="width:100%">`:''}</div>
+  <div class="fl">Tirar do estoque?<div class="dsp-from">${[['nao','Não mexer'],['gel','Geladeira'],['seco','Estoque seco']].map(([k,n])=>`<button type="button" data-act="dspfrom" data-f="${k}" class="${dF.from===k?'on':''}">${n}</button>`).join('')}</div><p class="note" style="margin:0 0 10px;font-size:13.5px">${dF.from==='nao'?'Use “Não mexer” se a contagem já está certa (a lata estragada não foi contada).':dF.from==='gel'?'Desconta da contagem da geladeira de hoje.':'Desconta do estoque seco (e dos lotes de validade).'}</p></div>
+  <div class="acts" style="position:static;padding:0;border:0;background:none"><button type="button" class="btn" data-act="dspclose">Cancelar</button><button type="button" class="btn pri" data-act="dspadd">Registrar</button></div><p class="err" id="derr" hidden></p></section>`;
+  return h;}
+function despMove(x,sign){const it=byId(x.item);if(!it||x.from==='nao')return;const d=S.draft;
+  if(x.from==='gel'){d.molhado[x.item]=Math.max(0,(d.molhado[x.item]||0)-sign*x.q);}
+  else{const per=perOf(it),v=sv(x.item);let n=(v.un||0)+(per>0?(v.cx||0)*per:(boxOf(it)?0:(v.cx||0)))-sign*x.q;n=Math.max(0,n);d.seco[x.item]=per>0?{cx:Math.floor(n/per),un:n%per}:{cx:0,un:n};if(sign>0)takeLots(x.item,x.q,'seco',boxOf(it));}
+  d.dirty=true;}
 function enviarHtml(){const t=fullText(S.draft);
-  return`<div class="acts"><button type="button" class="btn pri" data-act="copy">Copiar texto</button><a class="btn wa" data-act="wa" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">WhatsApp</a></div>${rawCard()}${alertsHtml()}<div class="chat"><div class="bub">${waHtml(t)}</div></div>`;}
+  return`<div class="acts"><button type="button" class="btn pri" data-act="copy">Copiar texto</button><a class="btn wa" data-act="wa" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">WhatsApp</a></div>${rawCard()}${alertsHtml()}${despHtml()}<div class="chat"><div class="bub">${waHtml(t)}</div></div>`;}
 async function copyText(t,msg){
   try{await navigator.clipboard.writeText(t);toast(msg);return;}catch(e){}
   const c=$('#rawc'),ta=$('#raw');
@@ -708,7 +753,7 @@ function maisHtml(){return`${window.MS?window.MS.card():''}${standalone()?'':'<s
 <section class="card"><h3>Histórico neste aparelho</h3>${histHtml()}</section>
 <details class="card" id="edc"${edOpen?' open':''}><summary><h3>Itens e padrão da geladeira</h3></summary><p class="note" style="margin-top:8px"><b>Padrão</b> é quanto cabe de cada bebida com a geladeira cheia. <b>un/cx</b> é quantas unidades vêm em cada caixa: a reposição rápida usa isso para abrir caixas do estoque seco.</p><button type="button" class="btn gh sm" data-act="partoday">Usar a geladeira de hoje como padrão</button><div id="edl">${edHtml()}</div><button type="button" class="btn gh sm" data-act="resetcat" style="margin-top:18px">Voltar à lista original</button></details>
 <section class="card"><h3>Começar de novo</h3><p class="note">A geladeira volta ao padrão e o estoque seco volta ao último fechamento.</p><button type="button" class="btn gh sm" data-act="newc">Recomeçar o fechamento</button></section>${rawCard()}
-<p class="foot">Versão 46 (25/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
+<p class="foot">Versão 47 (26/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
 function readMsg(){const box=$('#pres'),r=parseMsg($('#paste').value),hasC=r.nm||r.ns,hasL=r.lots&&r.lots.length;pending=null;
   if(!hasC&&!hasL){box.innerHTML='<p class="err">Não encontrei os números. Cole a mensagem inteira, a partir da linha “Estoque Molhado”, “Estoque Seco” ou “Validades”.</p>';return;}
   pending=r;const date=r.date||addD(S.draft.date,-1),parts=[];
@@ -821,6 +866,15 @@ function calcKey(k){const r=cEval(calc.expr),it=byId(calc.item);
   else calc.expr+=k;
   calcDraw();}
 const ACT={
+  undolast(){undoLast();},
+  dspopen(){dF.open=true;render();},dspclose(){dF.open=false;render();},
+  dspq(b){dF.q=Math.max(1,(dF.q||0)+(+b.dataset.d));const i=$('#dq');if(i)i.value=dF.q;},
+  dspwhy(b){dF.why=b.dataset.w;render();},dspfrom(b){dF.from=b.dataset.f;render();},
+  dspadd(){const it=byId(dF.item),e=$('#derr');if(!it){if(e){e.hidden=false;e.textContent='Escolha a bebida.';}return;}if(!(dF.q>0)){if(e){e.hidden=false;e.textContent='Coloque a quantidade.';}return;}
+    let by='';try{by=(JSON.parse(localStorage.getItem('monarca-sync')||'{}').name||'').trim()}catch(_){}
+    const x={id:newId(),item:it.id,name:dname(it),q:dF.q,why:dF.why==='Outro'?(dF.outro.trim()||'outro'):dF.why,from:dF.from,by,ts:Date.now()};
+    snap();S.draft.desp=S.draft.desp||[];S.draft.desp.push(x);despMove(x,1);S.draft.dirty=true;dF={...dF,item:'',q:1,outro:''};save();render();toast('Desperdício registrado: '+x.q+' '+x.name,true);},
+  dspdel(b){const D=S.draft.desp||[],x=D[+b.dataset.i];if(!x)return;snap();despMove(x,-1);D.splice(+b.dataset.i,1);S.draft.dirty=true;save();render();toast('Desperdício apagado',true);},
   calc(){calcDraw();},
   dprev:()=>chDate(-1),dnext:()=>chDate(1),
   allpar(){snap();const p=prevE(),lim=[];parItems().forEach(it=>{const base=p&&p.molhado?(p.molhado[it.id]||0):mv(it.id),cap=Math.max(mv(it.id)>it.par?0:0,base+unSeco(it.id)),v=Math.min(it.par,cap);S.draft.molhado[it.id]=v;if(v<it.par)lim.push(dname(it)+' '+v+'/'+it.par);});
@@ -883,7 +937,7 @@ document.addEventListener('click',e=>{const gt=e.target.closest('[data-gt],[data
   const f=ACT[ds.act];if(f)f(b,e);});
 const V=$('#view');
 const digits=t=>{const c=t.value.replace(/\D/g,'').slice(0,4);if(c!==t.value)t.value=c;return c;};
-V.addEventListener('input',e=>{const t=e.target;
+V.addEventListener('input',e=>{const t=e.target;if(t.id==='dq'){dF.q=parseInt(t.value.replace(/\D/g,''),10)||0;return;}if(t.id==='dwo'){dF.outro=t.value;return;}
   if(t.matches('input[data-gfi]')){const row=t.closest('.it'),it=byId(row.dataset.id);repG[it.id]=parseInt(digits(t),10)||0;const b=row.querySelector('.gtog b');if(b)b.textContent=repG[it.id];rSum();}
   else if(t.matches('input[data-gm]')){setVal(t.closest('.it').dataset.id,'m',parseInt(digits(t),10)||0);}
   else if(t.matches('input[data-r]')){const row=t.closest('.it'),id=row.dataset.id,c={...repGet(id)};c[t.dataset.rk]=parseInt(digits(t),10)||0;setRep(id,c.cx,c.un);refreshR(row);rSum();}
@@ -898,7 +952,7 @@ V.addEventListener('input',e=>{const t=e.target;
   else if(t.matches('.en')){const it=byId(t.closest('.er').dataset.i);if(it){it.name=t.value.replace(/\s+/g,' ').slice(0,40);save();}}
   else if(t.matches('.epc')){const it=byId(t.closest('.er').dataset.i);if(it){it.per=parseInt(digits(t),10)||0;save();}}
   else if(t.matches('.ep')){const it=byId(t.closest('.er').dataset.i);if(it){it.par=parseInt(digits(t),10)||0;save();}}});
-V.addEventListener('change',e=>{const t=e.target;
+V.addEventListener('change',e=>{const t=e.target;if(t.id==='dit'){dF.item=t.value;return;}
   if(t.id==='ladd'){lotF.add=t.checked;linfo();return;}
   if(t.id==='ld'||t.id==='lm'||t.id==='ly'){const v=id=>+($('#'+id).value||0);if(setExp(v('ld'),v('lm'),v('ly'))){$('#lexpt').value=lotF.exp.slice(8,10)+'/'+lotF.exp.slice(5,7)+'/'+lotF.exp.slice(0,4);$('#ld').value=+lotF.exp.slice(8,10);}else $('#lexpt').value='';return;}
   if(t.id==='lit'){lotF.item=t.value;linfo();}
@@ -928,12 +982,12 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().
 /* Abrir: continua o rascunho de hoje ou começa o novo */
 {const bd=bizDate(),d=S.draft;if(!d||!d.date||!d.molhado||(d.date!==bd&&!d.dirty)){S.draft=fresh(bd);S.tab='molhado';}}
 fixNoStock();
-render();save();
+render();save();UB=null;ubtn();setTimeout(()=>{UB=ustate();},1500);
 /* Sincronização entre aparelhos (liga só depois que alguém coloca o código da loja em Ajustes) */
 import('../sync.js').then(m=>{window.MS=m.create({app:'bebidas',keys:[{k:'cat'},{k:'draft'},{k:'lots'},{k:'hist',coll:'date',sort:byDate}],
   getS:()=>S,persist:()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}},rerender:()=>render(),toast:t=>toast(t),
   pristine:(id,v)=>id==='draft'&&!!v&&!v.dirty&&!v.saved,
-  afterRemote:()=>{for(const g of S.cat.groups)for(const it of g.items)if((it.id==='lt-itp'||it.id==='lt-itl')&&+it.per===6)it.per=12;const bd=bizDate(),d=S.draft;if(!d||!d.date||!d.molhado||(d.date!==bd&&!d.dirty))S.draft=fresh(bd);},
+  afterRemote:()=>{setTimeout(()=>{UB=ustate();},0);for(const g of S.cat.groups)for(const it of g.items)if((it.id==='lt-itp'||it.id==='lt-itl')&&+it.per===6)it.per=12;const bd=bizDate(),d=S.draft;if(!d||!d.date||!d.molhado||(d.date!==bd&&!d.dirty))S.draft=fresh(bd);},
   cls:{card:'card',h:'h3',btn:'btn',pri:'pri',gh:'gh',note:'note'}});if(S.tab==='mais')render();}).catch(()=>{});
 {const sp=document.getElementById('splash');if(sp){const go=()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),400);};sp.addEventListener('click',go);setTimeout(go,matchMedia('(prefers-reduced-motion: reduce)').matches?200:1150);}}
 }
