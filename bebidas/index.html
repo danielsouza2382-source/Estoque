@@ -414,7 +414,7 @@ const tot=v=>v?(v.cx||0)+(v.un||0):0;
 function fresh(date,ignoreSame){
   const same=!ignoreSame&&S.hist.find(h=>h.date===date);
   if(same)return{date,molhado:{...same.molhado},seco:clone(same.seco),vazias:same.vazias||0,desp:clone(same.desp||[]),saved:true,dirty:false};
-  const p=S.hist.find(h=>h.date<date),m={};items().forEach(it=>{const pm=p&&p.molhado?p.molhado[it.id]||0:0;const pv=(p&&p.seco||{})[it.id]||{},per=perOf(it),ps=(pv.un||0)+(per>0?(pv.cx||0)*per:0);m[it.id]=noPar(it)?pm:(p?Math.min(it.par,pm+ps):it.par);});
+  const p=S.hist.find(h=>h.date<date),m={};items().forEach(it=>{const pm=p&&p.molhado?p.molhado[it.id]||0:0;m[it.id]=p?pm:(noPar(it)?0:it.par);});
   return{date,molhado:m,seco:p?clone(p.seco):{},vazias:p?p.vazias||0:0,desp:[],saved:false,dirty:false};
 }
 function upsert(e){S.hist=S.hist.filter(h=>h.date!==e.date);S.hist.push(e);S.hist.sort(byDate);if(S.hist.length>120)S.hist.length=120;}
@@ -752,8 +752,8 @@ const edRender=()=>{const el=$('#edl');if(el)el.innerHTML=edHtml();};
 function maisHtml(){return`${window.MS?window.MS.card():''}${standalone()?'':'<section class="card"><h3>Instalar no celular</h3><p class="note">Com o app na tela inicial, ele abre em tela cheia e funciona mesmo sem sinal no depósito.</p><button type="button" class="btn pri" data-act="install">Instalar</button></section>'}<section class="card"><h3>Pegar o último fechamento do grupo</h3><p class="note">Se outra pessoa fechou da última vez, cole aqui a mensagem dela do WhatsApp. O app lê os números e o estoque seco de hoje começa a partir deles. Também lê a lista de validades.</p><textarea id="paste" placeholder="Cole aqui a mensagem do fechamento"></textarea><button type="button" class="btn pri" data-act="read">Ler mensagem</button><div id="pres"></div></section>
 <section class="card"><h3>Histórico neste aparelho</h3>${histHtml()}</section>
 <details class="card" id="edc"${edOpen?' open':''}><summary><h3>Itens e padrão da geladeira</h3></summary><p class="note" style="margin-top:8px"><b>Padrão</b> é quanto cabe de cada bebida com a geladeira cheia. <b>un/cx</b> é quantas unidades vêm em cada caixa: a reposição rápida usa isso para abrir caixas do estoque seco.</p><button type="button" class="btn gh sm" data-act="partoday">Usar a geladeira de hoje como padrão</button><div id="edl">${edHtml()}</div><button type="button" class="btn gh sm" data-act="resetcat" style="margin-top:18px">Voltar à lista original</button></details>
-<section class="card"><h3>Começar de novo</h3><p class="note">A geladeira volta ao padrão e o estoque seco volta ao último fechamento.</p><button type="button" class="btn gh sm" data-act="newc">Recomeçar o fechamento</button></section>${rawCard()}
-<p class="foot">Versão 47 (26/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
+<section class="card"><h3>Começar de novo</h3><p class="note">A geladeira e o estoque seco voltam ao último fechamento.</p><button type="button" class="btn gh sm" data-act="newc">Recomeçar o fechamento</button></section>${rawCard()}
+<p class="foot">Versão 48 (26/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
 function readMsg(){const box=$('#pres'),r=parseMsg($('#paste').value),hasC=r.nm||r.ns,hasL=r.lots&&r.lots.length;pending=null;
   if(!hasC&&!hasL){box.innerHTML='<p class="err">Não encontrei os números. Cole a mensagem inteira, a partir da linha “Estoque Molhado”, “Estoque Seco” ou “Validades”.</p>';return;}
   pending=r;const date=r.date||addD(S.draft.date,-1),parts=[];
@@ -888,8 +888,8 @@ const ACT={
   useit(){if(pending)applyImport(pending);},
   gopaste(){go('mais');const p=$('#paste');if(p)p.focus();},
   today(){const d=S.draft,run=()=>{snap();S.draft=fresh(bizDate());save();go('molhado');toast('Fechamento de hoje começado',true);};
-    if(!d.saved||d.dirty)ask('O fechamento de '+nice(d.date)+' não foi enviado. Começar o de hoje mesmo assim?','Começar',run);else run();},
-  newc(){ask('Recomeçar o fechamento de '+nice(S.draft.date)+'? A geladeira volta ao padrão e o estoque seco volta ao último fechamento.','Recomeçar',()=>{snap();S.draft=fresh(S.draft.date,true);save();go('molhado');toast('Fechamento recomeçado',true);});},
+    if((!d.saved||d.dirty)&&!S.hist.some(h=>h.date===d.date))ask('O fechamento de '+nice(d.date)+' não foi enviado. Começar o de hoje mesmo assim?','Começar',run);else run();},
+  newc(){ask('Recomeçar o fechamento de '+nice(S.draft.date)+'? A geladeira e o estoque seco voltam ao último fechamento.','Recomeçar',()=>{snap();S.draft=fresh(S.draft.date,true);save();go('molhado');toast('Fechamento recomeçado',true);});},
   hview(b){const e=histAt(b);if(e)histView(e);},
   hcopy(b){const e=histAt(b);if(e)copyText(fullText(e),'Texto de '+ddmm(e.date)+' copiado');},
   hdel(b){const e=histAt(b);if(e)ask('Apagar o fechamento de '+nice(e.date)+' do histórico?','Apagar',()=>{S.hist=S.hist.filter(h=>h!==e);save();render();});},
@@ -980,14 +980,14 @@ if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
 
 /* Abrir: continua o rascunho de hoje ou começa o novo */
-{const bd=bizDate(),d=S.draft;if(!d||!d.date||!d.molhado||(d.date!==bd&&!d.dirty)){S.draft=fresh(bd);S.tab='molhado';}}
+{const bd=bizDate(),d=S.draft;if(!d||!d.date||!d.molhado||(d.date!==bd&&(!d.dirty||(d.date<bd&&S.hist.some(h=>h.date===d.date))))){S.draft=fresh(bd);S.tab='molhado';}}
 fixNoStock();
 render();save();UB=null;ubtn();setTimeout(()=>{UB=ustate();},1500);
 /* Sincronização entre aparelhos (liga só depois que alguém coloca o código da loja em Ajustes) */
 import('../sync.js').then(m=>{window.MS=m.create({app:'bebidas',keys:[{k:'cat'},{k:'draft'},{k:'lots'},{k:'hist',coll:'date',sort:byDate}],
   getS:()=>S,persist:()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}},rerender:()=>render(),toast:t=>toast(t),
   pristine:(id,v)=>id==='draft'&&!!v&&!v.dirty&&!v.saved,
-  afterRemote:()=>{setTimeout(()=>{UB=ustate();},0);for(const g of S.cat.groups)for(const it of g.items)if((it.id==='lt-itp'||it.id==='lt-itl')&&+it.per===6)it.per=12;const bd=bizDate(),d=S.draft;if(!d||!d.date||!d.molhado||(d.date!==bd&&!d.dirty))S.draft=fresh(bd);},
+  afterRemote:()=>{setTimeout(()=>{UB=ustate();},0);for(const g of S.cat.groups)for(const it of g.items)if((it.id==='lt-itp'||it.id==='lt-itl')&&+it.per===6)it.per=12;const bd=bizDate(),d=S.draft;if(!d||!d.date||!d.molhado||(d.date!==bd&&(!d.dirty||(d.date<bd&&S.hist.some(h=>h.date===d.date)))))S.draft=fresh(bd);},
   cls:{card:'card',h:'h3',btn:'btn',pri:'pri',gh:'gh',note:'note'}});if(S.tab==='mais')render();}).catch(()=>{});
 {const sp=document.getElementById('splash');if(sp){const go=()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),400);};sp.addEventListener('click',go);setTimeout(go,matchMedia('(prefers-reduced-motion: reduce)').matches?200:1150);}}
 }
