@@ -157,7 +157,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='cozinha-v1', VERSAO='Versão 12 (26/12)';
+const KEY='cozinha-v1', VERSAO='Versão 13 (26/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -376,7 +376,12 @@ if(!S||!S.lists)S=fresh();
 S.fold=S.fold||{};S.opts=S.opts||clone(OPTS);
 (function(){const b=S.lists.inv&&S.lists.inv.cats.flatMap(c=>c.items).find(i=>norm(i.name)=='bolo monarca cake');if(b&&b.sl===undefined){b.sl='fatia';const fix=vals=>{const v=vals&&vals[b.id];if(!v)return;const m=String(v.obs||'').match(/^(\d+)\s*fatias?$/i);if(m){v.sl=+m[1];delete v.obs}if(v.lv&&!m)delete v.lv};Object.values(S.drafts||{}).forEach(d=>d&&fix(d.vals));S.hist.forEach(h=>fix(h.vals))}})();
 if(!S.lists.mat){S.lists.mat=seedList('mat');S.order.splice(2,0,'mat');S.opts.mat=clone(OPTS.mat);if(S.lists.emb.name=='Embalagens')S.lists.emb.name='Delivery'}
-(function(){if((S.pzBacon||0)>=2)return;for(const l of Object.values(S.lists))for(const c of l.cats)for(const i of c.items){const n=norm(i.name);if(i.t!='fa')continue;if(/^bacon cubos/.test(n)&&!i.pz)i.pz='2, 1';if(/^bacon fatiado/.test(n)&&i.pz=='2, 1'){delete i.pz;for(const d of Object.values(S.drafts||{})){const v=d&&d.vals&&d.vals[i.id];if(v)for(const k of Object.keys(v))if(/^p\d/.test(k))delete v[k];}}}S.pzBacon=2;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}setTimeout(()=>{if(window.MS)window.MS.dirty()},3000)})();
+function baconFix(){let ch=false;for(const l of Object.values(S.lists||{}))for(const c of l.cats||[])for(const i of c.items||[]){if(i.t!='fa')continue;const n=norm(i.name);
+    if(n.includes('bacon')&&/cub/.test(n)&&i.pz===undefined){i.pz='2, 1';ch=true;}
+    if((S.pzBacon||0)<2&&n.includes('bacon')&&/fatiad/.test(n)&&i.pz=='2, 1'){delete i.pz;ch=true;for(const d of Object.values(S.drafts||{})){const v=d&&d.vals&&d.vals[i.id];if(v)for(const k of Object.keys(v))if(/^p\d/.test(k))delete v[k];}}}
+  if((S.pzBacon||0)<2){S.pzBacon=2;ch=true;}
+  if(ch){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(window.MS)window.MS.dirty();}return ch}
+baconFix();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Sem espaço para salvar')}if(window.MS)window.MS.dirty()};
 let Q='',F='all';
 
@@ -710,9 +715,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){const d=S
 render();
 /* Sincronização entre aparelhos (liga só depois que alguém coloca o código da loja em Ajustes) */
 import('../sync.js').then(m=>{window.MS=m.create({app:'cozinha',keys:[{k:'lists'},{k:'order'},{k:'opts'},{k:'store'},{k:'drafts',each:true},{k:'hist',coll:'id'}],
-  getS:()=>S,persist:()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},rerender:()=>render(),toast:t=>toast(t),
+  getS:()=>S,persist:()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},rerender:()=>{baconFix();render()},toast:t=>toast(t),
   pristine:(id,v)=>id.startsWith('drafts.')&&!!v&&!v.sent&&!Object.values(v.vals||{}).some(x=>x&&x.ok)&&!(v.desp||[]).length&&!(v.ab||[]).length,
-  cls:{card:'card',h:'h2',btn:'btn',pri:'pri',gh:'',note:'muted'}});if(S.tab==='ajustes'||S.tab==='hist')render();}).catch(()=>{});
+  cls:{card:'card',h:'h2',btn:'btn',pri:'pri',gh:'',note:'muted'}});setTimeout(()=>{if(baconFix())render()},4000);if(S.tab==='ajustes'||S.tab==='hist')render();}).catch(()=>{});
 setTimeout(()=>{const s=$('#splash');if(s){s.classList.add('out');setTimeout(()=>s.remove(),400)}},1150);
 if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(/\/cozinha\/$/.test(r.scope))r.unregister()})).catch(()=>{});navigator.serviceWorker.register('../sw.js',{scope:'../',updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
 </script>
