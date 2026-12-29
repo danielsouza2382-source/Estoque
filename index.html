@@ -127,6 +127,7 @@ body.go header .lg{animation:hdrop .7s cubic-bezier(.3,1.5,.5,1) both}
 </style>
 </head>
 <body>
+<script src="lock.js"></script>
 <div id="splash" aria-hidden="true">
   <svg class="sw" viewBox="0 0 100 100" preserveAspectRatio="none"><path fill="#fff100" d="M100 0 L93 0 C84 30 99 58 89 100 L100 100 Z"/></svg>
   <svg class="sp-logo" viewBox="290 148 620 332">
@@ -152,6 +153,7 @@ body.go header .lg{animation:hdrop .7s cubic-bezier(.3,1.5,.5,1) both}
     <p class="muted">Dentro de cada um, o botão 🏠 volta para esta tela.</p>
   </div>
   <div class="box" id="syncbox"></div>
+  <div class="box"><b>🔒 Padrão de acesso</b><p class="muted">Bebidas e Cozinha pedem o desenho de 9 pontos. O padrão é o mesmo em todos os celulares da loja, e só a líder troca, com o PIN de líder.</p><button class="btn" type="button" onclick="window.MonarcaLock&&MonarcaLock.trocar()">Trocar padrão (líder)</button></div>
   <div class="box" id="inst" hidden><b>Instalar no celular</b><p class="muted">Fica com ícone na tela inicial e abre mesmo sem internet.</p><button class="btn" id="instbtn">Instalar app</button></div>
 </main>
 <div id="toast"></div>

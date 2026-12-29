@@ -291,6 +291,7 @@ nav.tabs button[aria-current=page] .ic{background:transparent;color:var(--ink)}
 </style>
 </head>
 <body data-v="molhado">
+<script src="../lock.js"></script>
 <div id="splash" aria-hidden="true"><div class="sp-in"><svg viewBox="0 0 120 120" aria-hidden="true"><rect class="sp-f" x="30" y="14" width="52" height="88" rx="12" fill="#121212"/><rect x="30" y="47" width="52" height="5" fill="#ffd21f"/><rect x="38" y="24" width="5" height="14" rx="2.5" fill="#ffd21f"/><rect x="38" y="58" width="5" height="20" rx="2.5" fill="#ffd21f"/><g class="sp-c"><circle cx="82" cy="84" r="22" fill="#fff" stroke="#121212" stroke-width="5"/><path d="M72 84l7 7 13-14" fill="none" stroke="#121212" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g></svg><div class="sp-t">Fechamento</div><div class="sp-s">geladeira · estoque · validades</div></div></div>
 <header class="top"><div class="wrap">
   <div class="r1"><span class="sub" id="sub">Estoque molhado</span>
@@ -753,7 +754,7 @@ function maisHtml(){return`${window.MS?window.MS.card():''}${standalone()?'':'<s
 <section class="card"><h3>Histórico neste aparelho</h3>${histHtml()}</section>
 <details class="card" id="edc"${edOpen?' open':''}><summary><h3>Itens e padrão da geladeira</h3></summary><p class="note" style="margin-top:8px"><b>Padrão</b> é quanto cabe de cada bebida com a geladeira cheia. <b>un/cx</b> é quantas unidades vêm em cada caixa: a reposição rápida usa isso para abrir caixas do estoque seco.</p><button type="button" class="btn gh sm" data-act="partoday">Usar a geladeira de hoje como padrão</button><div id="edl">${edHtml()}</div><button type="button" class="btn gh sm" data-act="resetcat" style="margin-top:18px">Voltar à lista original</button></details>
 <section class="card"><h3>Começar de novo</h3><p class="note">A geladeira e o estoque seco voltam ao último fechamento.</p><button type="button" class="btn gh sm" data-act="newc">Recomeçar o fechamento</button></section>${rawCard()}
-<p class="foot">Versão 48 (26/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
+<p class="foot">Versão 49 (29/12) · ${mem?'Tudo fica salvo neste aparelho. Em outro celular, é só colar a última mensagem do grupo aqui em cima.':'Este navegador não está guardando os dados: copie o texto antes de fechar.'}</p>`;}
 function readMsg(){const box=$('#pres'),r=parseMsg($('#paste').value),hasC=r.nm||r.ns,hasL=r.lots&&r.lots.length;pending=null;
   if(!hasC&&!hasL){box.innerHTML='<p class="err">Não encontrei os números. Cole a mensagem inteira, a partir da linha “Estoque Molhado”, “Estoque Seco” ou “Validades”.</p>';return;}
   pending=r;const date=r.date||addD(S.draft.date,-1),parts=[];

@@ -142,6 +142,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 </style>
 </head>
 <body>
+<script src="../lock.js"></script>
 <div id="splash" onclick="this.remove()">
   <svg viewBox="-330 -390 820 820"><g class="hat"><circle cx="-150" cy="-120" r="140"/><circle cx="0" cy="-200" r="170"/><circle cx="150" cy="-120" r="140"/><rect x="-220" y="-120" width="440" height="230"/><rect x="-200" y="140" width="400" height="150" rx="24"/><g fill="#ffd21f"><rect x="-104" y="-40" width="28" height="130" rx="14"/><rect x="-4" y="-40" width="28" height="130" rx="14"/><rect x="96" y="-40" width="28" height="130" rx="14"/></g></g><g class="badge"><circle cx="170" cy="230" r="178" fill="#ffd21f"/><circle cx="170" cy="230" r="154" fill="#121212"/><circle cx="170" cy="230" r="150" fill="#fff"/><path class="tick" d="M100 234 L152 286 L246 178" fill="none" stroke="#121212" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
   <h2>Cozinha</h2><p>inventário · delivery · embalagens · grill</p>
@@ -157,7 +158,7 @@ body.sh #veil{display:block}body.sh #sheet{transform:none;visibility:visible}
 <div id="toast"></div>
 <script>
 'use strict';
-const KEY='cozinha-v1', VERSAO='Versão 13 (26/12)';
+const KEY='cozinha-v1', VERSAO='Versão 14 (29/12)';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
